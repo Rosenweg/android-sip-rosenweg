@@ -105,6 +105,11 @@ public class Wache extends BroadcastReceiver {
 				} catch (Exception e) {
 					Log.w(TAG, "HOME pruefen: " + e);
 				}
+				try {
+					Sperrliste.anwenden(c);
+				} catch (Exception e) {
+					Log.w(TAG, "Sperrliste: " + e);
+				}
 				Katalog.vielleichtAbgleichen(c, false);
 				try {
 					Protokoll.sammeln(c);
@@ -122,6 +127,12 @@ public class Wache extends BroadcastReceiver {
 	private static void paketGeaendert(Context c, Intent in) {
 		if (in.getData() == null) return;
 		final String paket = in.getData().getSchemeSpecificPart();
+		if (Intent.ACTION_PACKAGE_ADDED.equals(in.getAction()) && Sperrliste.gesperrt(paket)) {
+			// Gesperrtes Paket (Rosenweg Anmeldung) ist aufgetaucht: sofort still entfernen.
+			Log.w(TAG, "Paket auf der Sperrliste installiert: " + paket);
+			new Thread(() -> Sperrliste.anwenden(c), "WacheSperrliste").start();
+			return;
+		}
 		if (paket == null || !paket.startsWith("ch.rosenweg4303.")) return;
 		Log.i(TAG, (Intent.ACTION_PACKAGE_REPLACED.equals(in.getAction()) ? "Paket ersetzt: " : "Paket installiert: ") + paket);
 		new Thread(() -> {

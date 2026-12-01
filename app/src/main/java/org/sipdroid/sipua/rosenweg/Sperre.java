@@ -279,6 +279,7 @@ public final class Sperre {
 			browserFestlegen(c, d, a);
 			Tastatur.anwenden(c);     // vor dem Ausblenden: die aktive Tastatur bleibt geschuetzt
 			Ausblenden.anwenden(c);   // gemerkte Liste, auch ohne Netz
+			Sperrliste.anwenden(c);   // feste Sperrliste (Rosenweg Anmeldung), auch ohne Netz
 			if (Build.VERSION.SDK_INT >= 28) {
 				// Im gesperrten Zustand: keine Benachrichtigungen, kein Home/Overview,
 				// keine Schnelleinstellungen. Uhr/Akku (SYSTEM_INFO) und der
