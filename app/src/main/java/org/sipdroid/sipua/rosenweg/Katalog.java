@@ -125,11 +125,16 @@ public final class Katalog {
 			Ausblenden.merkeListe(c, k.optJSONArray("ausblenden"));
 			Ausblenden.merkeUnsichtbar(c, k.optJSONArray("unsichtbar"));
 			Ausblenden.anwenden(c);
+			Sperrliste.anwenden(c);
 			entfernteDeinstallieren(c, apkPakete(apps));
 			for (int i = 0; i < apps.length(); i++) {
 				JSONObject a = apps.getJSONObject(i);
 				if (!"apk".equals(a.optString("art")) || a.isNull("download")) continue;
 				String paket = a.getString("paket");
+				if (!Sperrliste.erlaubt(paket)) {
+					Log.w(TAG, "Sperrliste: " + paket + " wird nicht installiert");
+					continue;
+				}
 				String sha = a.optString("sha256", "");
 				// Massgebend ist die tatsaechlich installierte APK, nicht nur die gemerkte
 				// Pruefsumme: beim Selbst-Update beendet Android die App vor der

@@ -19,6 +19,7 @@ public class InstallEmpfaenger extends BroadcastReceiver {
 		if (!i.getBooleanExtra(EXTRA_ENTFERNT, false)) Katalog.installationErlauben(c, false);
 		if (i.getBooleanExtra(EXTRA_ENTFERNT, false)) {
 			Log.i("RosenwegKatalog", "deinstalliert: " + paket + " (Status " + status + ")");
+			Sperrliste.entfernenErgebnis(c, paket, status);
 			return;
 		}
 		if (status == PackageInstaller.STATUS_SUCCESS) {
