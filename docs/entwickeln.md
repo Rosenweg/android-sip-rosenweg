@@ -22,7 +22,7 @@ Logo neu erzeugen (aus dem Repo-Wurzelverzeichnis, rosenweg-basis daneben): `sh 
 
 ## Neue Version
 
-APK wie oben bauen und signieren, dann `gh release create v<versionName> <datei.apk> --notes "Was ist neu"` (Tag = versionName der APK, eine APK je Release). Der Workflow `.github/workflows/apps.yml` (wiederverwendbarer Workflow `apps-release.yml` aus Rosenweg/Website) schickt sie an den App-Katalog der Telefonanlage, von dort kommt sie auf die geteilten Telefone (Rosenweg Gerät steht nicht auf www.rosenweg4303.ch/apps). Anmeldung per GitHub-OIDC, kein gespeichertes Geheimnis; die Anlage prüft Tag, Prüfsumme, Rosenweg-Signatur und Paketnamen. Der Workflow liegt im Standardzweig `main`; `gh release create` ohne `--target` setzt den Tag dort hin. Erneut senden: `gh workflow run apps.yml --ref <tag>`.
+`versionName`/`versionCode` in `app/build.gradle` hochzählen und auf `main` mergen: `.github/workflows/release.yml` (wiederverwendbarer Workflow `android-release.yml` aus Rosenweg/Website) baut, signiert mit den Org-Secrets, legt `v<versionName>` an und startet `apps.yml`. Kein Handbau. Der Workflow `.github/workflows/apps.yml` (wiederverwendbarer Workflow `apps-release.yml` aus Rosenweg/Website) schickt sie an den App-Katalog der Telefonanlage, von dort kommt sie auf die geteilten Telefone (Rosenweg Gerät steht nicht auf www.rosenweg4303.ch/apps). Anmeldung per GitHub-OIDC, kein gespeichertes Geheimnis; die Anlage prüft Tag, Prüfsumme, Rosenweg-Signatur und Paketnamen. Der Workflow liegt im Standardzweig `main`. Erneut senden: `gh workflow run apps.yml --ref <tag>`.
 
 ## Zweige, Herkunft und Lizenz
 

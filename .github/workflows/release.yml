@@ -1,0 +1,30 @@
+# Release automatisch nach dem Merge auf main. Kein Handbau mehr.
+#
+# Neue Version = versionName/versionCode in app/build.gradle hochzaehlen. Gibt es den Tag
+# v<versionName> (z.B. v1.4-rosenweg.86) schon, passiert nichts. Sonst: Release-APK bauen
+# (:app:assembleRelease), mit dem Rosenweg-Schluessel signieren (Org-Secrets ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD; build.gradle liest sie als
+# SIGNING_*), Signatur und Paketname pruefen, Release anlegen und apps.yml starten (-> /apps).
+# Ohne Secrets endet der Lauf gruen mit Hinweis. Von Hand: gh workflow run release.yml
+# Mehr: Rosenweg/Website, .github/workflows/android-release.yml
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  packages: read
+
+jobs:
+  release:
+    uses: Rosenweg/Website/.github/workflows/android-release.yml@main
+    with:
+      paket: ch.rosenweg4303.telefon
+      version_datei: app/build.gradle
+      aufgabe: ":app:assembleRelease"
+      apk_ordner: app/build/outputs/apk/release
+    secrets: inherit

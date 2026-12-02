@@ -112,7 +112,7 @@ Paketname `ch.rosenweg4303.telefon` (Sipdroid verlangt einen eigenen Paketnamen)
 ./gradlew assembleRelease
 ```
 
-Braucht das Android NDK (native Codecs über `ndkBuild`). Signiert wird mit `keystore.properties` (nicht im Repo). Der Schlüssel muss derselbe sein wie bei den übrigen Rosenweg-Apps, weil diese nur Rosenweg-signierten Apps Zugang geben. Logo neu erzeugen (rosenweg-basis daneben): `sh assets/logo/erzeugen.sh`.
+Braucht das Android NDK (native Codecs über `ndkBuild`). Signiert wird in Actions mit den Org-Secrets, lokal mit `keystore.properties` (nicht im Repo). Der Schlüssel muss derselbe sein wie bei den übrigen Rosenweg-Apps, weil diese nur Rosenweg-signierten Apps Zugang geben. Logo neu erzeugen (rosenweg-basis daneben): `sh assets/logo/erzeugen.sh`.
 
 Mehr: [docs/entwickeln.md](docs/entwickeln.md).
 
@@ -120,12 +120,13 @@ Mehr: [docs/entwickeln.md](docs/entwickeln.md).
 
 | Workflow | Auslöser | Ergebnis |
 |---|---|---|
+| `release.yml` | Push auf `main` (neuer `versionName` in `app/build.gradle`) | baut, signiert in Actions mit den Org-Secrets, legt Tag und Release `v<versionName>` an, startet `apps.yml` |
 | `apps.yml` | GitHub-Release veröffentlicht, oder von Hand `gh workflow run apps.yml --ref <tag>` | APK geht in den App-Katalog der Telefonanlage und von dort auf die geteilten Telefone – nicht auf /apps |
 
 Ablauf einer neuen Version:
 
-1. APK bauen und mit dem Rosenweg-Schlüssel signieren.
-2. `gh release create v<versionName> <datei.apk> --notes "Was ist neu"` – Tag = `versionName` der APK, eine APK je Release, Tag auf `main`.
+1. `versionName` und `versionCode` in `app/build.gradle` hochzählen, PR, Merge auf `main`.
+2. `release.yml` baut die APK in Actions, signiert sie mit dem Rosenweg-Schlüssel (Org-Secrets), prüft Signatur und Paketnamen, legt `v<versionName>` an und startet `apps.yml`. Kein Handbau.
 3. `apps.yml` ruft `apps-release.yml` aus Rosenweg/Website auf. Anmeldung per GitHub-OIDC, kein gespeichertes Geheimnis; die Anlage prüft Tag, Prüfsumme, Rosenweg-Signatur und Paketnamen.
 
 ## Konfiguration

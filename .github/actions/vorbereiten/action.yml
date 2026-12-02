@@ -1,0 +1,16 @@
+name: Vorbereiten (Java, Gradle)
+description: >-
+  JDK 17 und Gradle einrichten, fuer den Release-Bau (android-release.yml aus Rosenweg/Website).
+  commons-rosenweg kommt aus GitHub Packages ueber build.gradle (GITHUB_ACTOR/GITHUB_TOKEN der
+  aufrufenden Aufgabe, permissions packages: read); kein Init-Skript noetig.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Gradle-Wrapper vorab holen
+      shell: bash
+      run: ./gradlew --no-daemon --quiet help
