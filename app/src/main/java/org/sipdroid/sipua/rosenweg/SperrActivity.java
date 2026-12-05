@@ -542,7 +542,9 @@ public class SperrActivity extends Activity {
 					if (technik) Sperre.entwickleroptionen(app, true);
 					if (!Sperre.istDeviceOwner(app)) return ok("ohne Device Owner nicht prüfbar");
 					UserManager um = app.getSystemService(UserManager.class);
-					boolean gesperrt = um != null && um.hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES);
+					// APPS_CONTROL statt DEBUGGING_FEATURES: die fehlt bei bereiter Fernwartung mit Absicht
+					// (Sperre.einstellungenSperren), sonst waere adb waehrend der Sitzung aus.
+					boolean gesperrt = um != null && um.hasUserRestriction(UserManager.DISALLOW_APPS_CONTROL);
 					if (gesperrt == technik) {
 						return fehler(technik ? "Technik: die Einstellungen sind noch gesperrt" : "die Einstellungen sind nicht gesperrt");
 					}

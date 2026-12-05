@@ -135,7 +135,9 @@ public final class Fernwartung {
 				case "neu":
 				case "wartet":
 					stoppen(app, "wartet auf Bestaetigung");
+					boolean warBereit = adbDauerhaft(app);
 					prefs(app).edit().putString("stand", stand).apply();
+					if (warBereit) Sperre.fernwartungGeaendert(app);
 					String eigen = schluessel(app)[1];
 					if ("neu".equals(stand) || !eigen.equals(fw.optString("pubkey", ""))) melden(app, eigen);
 					break;
@@ -171,6 +173,7 @@ public final class Fernwartung {
 		}
 		SharedPreferences p = prefs(c);
 		boolean warAus = notAus(c);
+		boolean warBereit = adbDauerhaft(c);
 		JSONObject alt = new JSONObject(p.getString("konfig", "{}"));
 		JSONObject k = new JSONObject();
 		for (String n : new String[]{"adresse", "gateway", "peer_public", "endpoint", "endpoint_intern"}) {
@@ -187,6 +190,8 @@ public final class Fernwartung {
 		boolean neu = !k.toString().equals(alt.toString());
 		p.edit().putString("stand", "bereit").putString("konfig", k.toString()).putStringSet("schluessel", fps).apply();
 		if (warAus) Log.i(TAG, "Fernwartung wieder ein");
+		// laufende Sitzung eines Bewohners: die Debugging-Sperre haelt adb sonst aus
+		if (!warBereit) Sperre.fernwartungGeaendert(c);
 		// adb dauerhaft an; Port 5555 stellt Geraet selbst her (AdbSelbst, auch nach Neustart)
 		if (Sperre.istDeviceOwner(c) && !WlanDebug.an(c)) {
 			try {
@@ -210,6 +215,7 @@ public final class Fernwartung {
 	private static void aus(Context c) {
 		boolean war = notAus(c);
 		prefs(c).edit().putString("stand", "aus").apply();
+		if (!war) Sperre.fernwartungGeaendert(c);   // Sitzung eines Bewohners: Debugging wieder sperren
 		stoppen(c, "Not-Aus");
 		WlanDebug.ausschalten(c);   // adbd aus (Device Owner), auch USB
 		try {

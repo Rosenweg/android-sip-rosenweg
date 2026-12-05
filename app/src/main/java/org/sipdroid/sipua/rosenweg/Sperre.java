@@ -531,9 +531,16 @@ public final class Sperre {
 		if (!istDeviceOwner(c)) return;
 		DevicePolicyManager d = dpm(c);
 		ComponentName a = admin(c);
+		// Fernwartung bereit (Tunnel bestaetigt): adb bleibt auch in der Sitzung eines Bewohners an
+		// (GETEILTE-TELEFONE.md "Fernwartung", Band "Fernwartung aktiv"). DISALLOW_DEBUGGING_FEATURES
+		// schaltet adbd ab und laesst sich waehrend der Sitzung nicht uebersteuern (5.12.2026, Telefon
+		// 2103: "adb war aus, wieder an" ohne Wirkung) - darum hier weglassen. Das Menue
+		// "Entwickleroptionen" bleibt trotzdem zu (unten und WlanDebug.beobachten).
+		boolean adbBleibt = sperren && Fernwartung.adbDauerhaft(c);
 		for (String r : GEFAEHRLICH) {
+			boolean s = sperren && !(adbBleibt && android.os.UserManager.DISALLOW_DEBUGGING_FEATURES.equals(r));
 			try {
-				if (sperren) d.addUserRestriction(a, r);
+				if (s) d.addUserRestriction(a, r);
 				else d.clearUserRestriction(a, r);
 			} catch (Exception e) {
 				Log.w(TAG, "Einschraenkung " + r + ": " + e);
@@ -545,7 +552,30 @@ public final class Sperre {
 			try { d.setGlobalSetting(a, android.provider.Settings.Global.ADB_ENABLED, "1"); }
 			catch (Exception e) { Log.w(TAG, "adb einschalten: " + e); }
 		}
-		Log.i(TAG, "Gefaehrliche Einstellungen " + (sperren ? "gesperrt" : "offen"));
+		if (adbBleibt) {
+			try {
+				android.content.ContentResolver cr = c.getContentResolver();
+				// nur wenn noetig: das Ausblenden der Entwickleroptionen startet adbd neu
+				if (android.provider.Settings.Global.getInt(cr, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
+					d.setGlobalSetting(a, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, "0");
+				}
+				if (android.provider.Settings.Global.getInt(cr, android.provider.Settings.Global.ADB_ENABLED, 0) != 1) {
+					d.setGlobalSetting(a, android.provider.Settings.Global.ADB_ENABLED, "1");
+				}
+			} catch (Exception e) {
+				Log.w(TAG, "adb fuer die Fernwartung: " + e);
+			}
+		}
+		Log.i(TAG, "Gefaehrliche Einstellungen " + (sperren ? (adbBleibt ? "gesperrt, adb bleibt (Fernwartung)" : "gesperrt") : "offen"));
+	}
+
+	/**
+	 * Der Stand der Fernwartung hat gewechselt (bereit / Not-Aus / wartet): in der laufenden Sitzung
+	 * eines Bewohners die Debugging-Sperre nachziehen. Technik und "niemand angemeldet" sind ohnehin offen.
+	 */
+	static void fernwartungGeaendert(Context c) {
+		if (!Anlage.angemeldet(c) || Anlage.prefs(c).getBoolean(PREF_TECHNIK, false)) return;
+		einstellungenSperren(c, true);
 	}
 
 	/**
