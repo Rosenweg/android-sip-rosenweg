@@ -478,19 +478,46 @@ public class AdbSelbst {
 		return befehl(v, dienst, 4096);
 	}
 
+	/** Laenger wartet kein Befehl auf Antwort (logcat mit grep braucht auf dem XCover einige Sekunden). */
+	private static final long BEFEHL_MS = 60_000L;
+
 	private static String befehl(AbsAdbConnectionManager v, String dienst, int max) throws Exception {
 		StringBuilder sb = new StringBuilder();
+		// Zeitlimit: geht adbd mitten im Befehl weg (ADB_ENABLED=0 beim Anmelden, Neustart von adbd),
+		// meldet libadb kein Ende und read() wartet fuer immer - mit der Klassen-Sperre in der Hand.
+		// Folge am 5.12.2026 (Telefon 2103): die Wache blieb daran haengen, "Rosenweg Geraet reagiert
+		// nicht" alle paar Minuten. Der Waechter weckt den Leser nach BEFEHL_MS.
+		final Thread leser = Thread.currentThread();
+		final boolean[] fertig = {false}, abgebrochen = {false};
+		Thread waechter = new Thread(() -> {
+			try { Thread.sleep(BEFEHL_MS); } catch (InterruptedException e) { return; }
+			synchronized (fertig) {
+				if (fertig[0]) return;
+				abgebrochen[0] = true;
+				leser.interrupt();
+			}
+		}, "AdbSelbstZeit");
+		waechter.setDaemon(true);
+		waechter.start();
 		try (AdbStream s = v.openStream(dienst); InputStream in = s.openInputStream()) {
 			byte[] b = new byte[1024];
 			int n;
 			while ((n = in.read(b)) > 0 && sb.length() < max) sb.append(new String(b, 0, n));
 			return sb.toString();
 		} catch (java.io.IOException e) {
+			// libadb meldet die Unterbrechung des Waechters als IOException
+			if (abgebrochen[0]) {
+				throw new java.io.IOException("keine Antwort von adbd nach " + BEFEHL_MS / 1000 + " s (" + dienst.split("[ :]")[0] + ")");
+			}
 			// libadb meldet das Ende der Ausgabe als "Stream closed" statt -1: was bis dahin kam, gilt.
 			// tcpip: adbd startet neu, die Verbindung bricht dabei ab - das ist der Erfolg.
 			if (sb.length() > 0) return sb.toString();
 			if (dienst.startsWith("tcpip:")) return "(Verbindung beendet, adbd startet neu)";
 			throw e;
+		} finally {
+			synchronized (fertig) { fertig[0] = true; }
+			waechter.interrupt();
+			if (abgebrochen[0]) Thread.interrupted();   // die eigene Unterbrechung nicht weitertragen
 		}
 	}
 

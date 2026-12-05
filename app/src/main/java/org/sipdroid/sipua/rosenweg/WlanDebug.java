@@ -291,6 +291,28 @@ public class WlanDebug extends BroadcastReceiver {
 		} catch (Exception e) {
 			Log.w(TAG, "beobachten: " + e.getClass().getSimpleName());
 		}
+		// Fernwartung bereit: in der Sitzung eines Bewohners fehlt DISALLOW_DEBUGGING_FEATURES (sonst
+		// waere adb aus, Sperre.einstellungenSperren). Blendet jemand die Entwickleroptionen ein
+		// (7x Build-Nummer), gleich wieder aus - hoechstens alle 5 s, damit nichts pendelt.
+		final long[] zuletzt = {0};
+		android.database.ContentObserver entwickler = new android.database.ContentObserver(h) {
+			@Override
+			public void onChange(boolean selbst) {
+				if (Settings.Global.getInt(app.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 1) return;
+				if (!Fernwartung.adbDauerhaft(app) || !Anlage.angemeldet(app)
+						|| Anlage.prefs(app).getBoolean(Sperre.PREF_TECHNIK, false)) return;
+				if (SystemClock.elapsedRealtime() - zuletzt[0] < 5000) return;
+				zuletzt[0] = SystemClock.elapsedRealtime();
+				Log.w(TAG, "Entwickleroptionen in der Sitzung eines Bewohners eingeblendet - wieder aus");
+				Sperre.entwickleroptionen(app, false);
+			}
+		};
+		try {
+			app.getContentResolver().registerContentObserver(
+					Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED), false, entwickler);
+		} catch (Exception e) {
+			Log.w(TAG, "beobachten (Entwickleroptionen): " + e.getClass().getSimpleName());
+		}
 	}
 
 	/**
