@@ -445,6 +445,7 @@ public final class Katalog {
 		DevicePolicyManager d = Sperre.dpm(c);
 		ComponentName a = Sperre.admin(c);
 		java.util.Set<String> zurueck = new java.util.HashSet<>();
+		java.util.List<JSONObject> weg = new java.util.ArrayList<>();   // ausblenden und Daten loeschen
 		for (int i = 0; i < alle.length(); i++) {
 			JSONObject app = alle.optJSONObject(i);
 			if (app == null || !"apk".equals(app.optString("art"))) continue;
@@ -471,6 +472,14 @@ public final class Katalog {
 				Nachlauf.anstossen(c, paket);
 				continue;
 			}
+			weg.add(app);
+		}
+		// Erst alle fragen, dann ausblenden: Nachlauf.offen startet den Prozess der App (Provider).
+		// Wird sie gleich danach ausgeblendet, stuerzt der halb gestartete Prozess in
+		// ActivityThread.handleBindApplication ab (NullPointerException, 5.12.2026 am Test-Telefon).
+		if (!weg.isEmpty()) try { Thread.sleep(500); } catch (InterruptedException ignored) { }
+		for (JSONObject app : weg) {
+			String paket = app.optString("paket");
 			try {
 				d.setApplicationRestrictions(a, paket, new Bundle());
 				if (app.optBoolean("persoenlich", true) && Build.VERSION.SDK_INT >= 28 && LOESCHT_SELBST.containsKey(paket)) {
