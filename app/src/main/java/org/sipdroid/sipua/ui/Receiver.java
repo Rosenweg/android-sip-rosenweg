@@ -673,6 +673,25 @@ import org.zoolu.sip.provider.SipProvider;
     		edit.commit();
 		}
 		
+		/**
+		 * Rosenweg: der eigene Tunnel ins Haus (rosenweg/Vpn) ist auf- oder zugegangen. Wie der
+		 * Empfang von ACTION_VPN_CONNECTIVITY unten: Verbindungen neu aufbauen und neu anmelden
+		 * (im Mobilfunk meldet sich das Telefon nur mit VPN an, isFastGSM).
+		 */
+		public static void vpnGeaendert(Context context, boolean an) {
+			try {
+				if (mContext == null) mContext = context.getApplicationContext();
+				if (on_vpn() == an) return;
+				on_vpn(an);
+				for (SipProvider sip_provider : engine(context).sip_providers)
+					if (sip_provider != null)
+						sip_provider.haltConnections();
+				engine(context).register();
+			} catch (Exception e) {
+				Log.w("SipUA", "vpnGeaendert: " + e);
+			}
+		}
+
 		public static boolean isProfileEnabled(Context context, int i) {
 			if (context == null) return false;
 			String suffix = (i != 0 ? "" + i : "");
@@ -713,6 +732,15 @@ import org.zoolu.sip.provider.SipProvider;
 				if (activeNetwork != null) {
 					NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
 					if (caps != null) {
+						// Rosenweg: Steht ein VPN (Tunnel ins Haus von Rosenweg Geraet), ist das aktive Netz
+						// das VPN und traegt zusaetzlich WLAN oder Mobilfunk. Dann genuegt "VPN" - sonst
+						// gaelte im Mobilfunk nur die Mobilfunk-Einstellung, die auf geteilten Telefonen aus ist.
+						if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+								&& PreferenceManager.getDefaultSharedPreferences(mContext).getBoolean(org.sipdroid.sipua.ui.Settings.PREF_VPN+(i!=0?i:""), org.sipdroid.sipua.ui.Settings.DEFAULT_VPN)) {
+							on_wlan = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+							if (!Sipdroid.release) Log.i("SipUA", "isFast(" + i + ") = true (via ConnectivityManager VPN)");
+							return true;
+						}
 						if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
 							on_wlan = true;
 							boolean res = !on_vpn() ?

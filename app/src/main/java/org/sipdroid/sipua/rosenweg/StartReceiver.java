@@ -39,6 +39,8 @@ public class StartReceiver extends BroadcastReceiver {
 		if (Intent.ACTION_BOOT_COMPLETED.equals(a)) AdbSelbst.nachStart(c);
 		// Fernwartung: dauerhafter adb-Tunnel wieder auf (nach Neustart und Update)
 		Fernwartung.nachStart(c);
+		// VPN ins Haus: ausser Haus wieder auf (nach Neustart und Update)
+		Vpn.nachStart(c);
 		Sperre.grundregeln(c);
 		Sperrbild.setzen(c);
 		Hintergrund.beobachten(c);
