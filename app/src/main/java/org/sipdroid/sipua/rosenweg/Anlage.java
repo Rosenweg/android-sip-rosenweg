@@ -188,6 +188,9 @@ public final class Anlage {
 		JSONObject fw = s.optJSONObject("fernwartung");
 		if (fw != null) Fernwartung.anlageStand(c, fw);
 		if (s.has("wlan_debug_bis")) WlanDebug.zentral(c, s.optLong("wlan_debug_bis", 0));
+		// VPN ins Haus, wenn das Telefon im Mobilfunk oder in einem fremden WLAN ist
+		JSONObject vpn = s.optJSONObject("vpn");
+		if (vpn != null) Vpn.anlageStand(c, vpn);
 		// adb-Updater der Anlage einmal zulassen (/smartphones "Updater zulassen", v237)
 		JSONObject dienst = s.optJSONObject("adb_dienst");
 		if (dienst != null) AdbSelbst.dienstErwarten(c, dienst.optString("fingerabdruck", ""), dienst.optLong("bis", 0));
@@ -198,6 +201,11 @@ public final class Anlage {
 	/** POST /api/telefon/tunnel {pubkey} -> wie das Feld "fernwartung" im Status. */
 	public static JSONObject tunnelMelden(Context c, String pubkey) throws Exception {
 		return anfrage(c, "POST", "/api/telefon/tunnel", new JSONObject().put("pubkey", pubkey).toString());
+	}
+
+	/** POST /api/telefon/vpn {pubkey} -> Zugang zum VPN ins Haus (adresse, dns, peer_public, psk, ziele, endpoint). */
+	public static JSONObject vpnMelden(Context c, String pubkey) throws Exception {
+		return anfrage(c, "POST", "/api/telefon/vpn", new JSONObject().put("pubkey", pubkey).toString());
 	}
 
 	/** POST /api/telefon/fernwartung/meldung: fremde adb-Rueckfrage (abgelehnt oder vor Ort offen gelassen). */

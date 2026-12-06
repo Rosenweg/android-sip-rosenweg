@@ -10,8 +10,8 @@ android {
         // 21: natives Multidex (zxing sprengt sonst die 64K-Grenze), Device-Owner-APIs
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 254
-        versionName "1.4-rosenweg.88"
+        versionCode 255
+        versionName "1.4-rosenweg.89"
     }
 
     signingConfigs {
@@ -57,6 +57,11 @@ android {
     }
     namespace 'org.sipdroid.sipua'
 
+    // WireGuard-Tunnelbibliothek (rosenweg/Vpn) nutzt java.util.Optional und java.time
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+    }
+
     dependencies {
         implementation 'androidx.media:media:1.6.0'
         // C: adb mit dem eigenen Telefon (GPL-3.0-or-later ODER Apache-2.0)
@@ -71,6 +76,9 @@ android {
         // Rosenweg-Apps (commons-rosenweg, Modul anmeldeschirm; lokal: publishToMavenLocal)
         implementation 'ch.rosenweg4303:anmeldeschirm:0.2.1'
         implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+        // VPN ins Haus fuer geteilte Telefone ausser Haus (VpnService + wireguard-go), Apache-2.0
+        implementation 'com.wireguard.android:tunnel:1.0.20230706'
+        coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
         // Unit-Tests (./gradlew testDebugUnitTest), nur reine Java-Logik ohne Geraet
         testImplementation 'junit:junit:4.13.2'
     }
