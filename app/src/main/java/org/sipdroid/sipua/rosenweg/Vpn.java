@@ -405,6 +405,9 @@ public final class Vpn {
 		if (backend == null) backend = new GoBackend(c);
 		backend.setState(TUNNEL, Tunnel.State.UP, cfg);
 		Log.i(TAG, "ausser Haus: Tunnel ins Hausnetz auf (" + k.optString("ziele") + ")");
+		// Die Nebenstelle des Telefons (21xx) darf sich ueber den Tunnel anmelden, auch im Mobilfunk
+		android.preference.PreferenceManager.getDefaultSharedPreferences(c).edit()
+				.putBoolean(org.sipdroid.sipua.ui.Settings.PREF_VPN, true).apply();
 		org.sipdroid.sipua.ui.Receiver.vpnGeaendert(c, true);
 	}
 
