@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
  * VPN ins Haus fuer geteilte Telefone ausser Haus (Stefan 6.12.2026): Ist das Telefon im
  * Mobilfunk oder in einem fremden WLAN, baut Geraet einen WireGuard-Tunnel zum Haus auf
  * (wg-control, CT 113). Im Hausnetz bleibt er zu - das ist ein WLAN, dessen Namensdienst den
- * TXT-Eintrag location.rosenweg4303.ch = "Rosenweg ..." kennt (gibt es nur im Haus).
+ * TXT-Eintrag "location." = "Rosenweg GBT" kennt (lokale TLD, gibt es nur im Haus; wie die Laptops).
  *
  * Durch den Tunnel geht nur das Hausnetz ("ziele" der Anlage, 100.64.0.0/16); die Namen loest
  * das Telefon dann im Haus auf (DNS der Anlage), damit die Rosenweg-Dienste dieselben Adressen
@@ -76,8 +76,13 @@ public final class Vpn {
 	};
 	private static GoBackend backend;
 	private static boolean beobachtet;
-	/** Woran das Haus erkannt wird: TXT-Eintrag, den nur der Namensdienst im Haus kennt. */
-	private static final String ORT_NAME = "location.rosenweg4303.ch", ORT_TEXT = "Rosenweg";
+	/**
+	 * Woran das Haus erkannt wird: TXT-Eintrag der lokalen TLD "location." = "Rosenweg GBT" -
+	 * derselbe Anker wie bei den Laptops (os-stationen, tunnel-schalter.sh). Eine TLD, die es
+	 * oeffentlich nicht gibt, kann niemand versehentlich veroeffentlichen; und sie liegt in
+	 * keiner Zone, die durch den Tunnel laeuft.
+	 */
+	private static final String ORT_NAME = "location", ORT_TEXT = "Rosenweg";
 	/** Antwort je Netz (nur vom Tunnel-Faden benutzt). */
 	private static final Map<String, Boolean> ORT = new HashMap<>();
 
@@ -211,7 +216,7 @@ public final class Vpn {
 
 	/**
 	 * Im Hausnetz: Der Namensdienst eines WLANs (oder Kabels) kennt den TXT-Eintrag
-	 * location.rosenweg4303.ch = "Rosenweg ..." - den gibt es nur im Haus, oeffentlich nicht.
+	 * "location." = "Rosenweg GBT" - den gibt es nur im Haus, oeffentlich nicht.
 	 * Mobilfunk zaehlt nie. Gefragt wird am Tunnel und an "Privates DNS" vorbei direkt der
 	 * Namensdienst, den das Netz selbst nennt. Antwortet er gar nicht, entscheidet die Adresse
 	 * (100.64.0.0/16) - sonst bauten bei einem Ausfall des Namensdienstes alle Telefone im Haus
