@@ -100,7 +100,7 @@ Geräte nicht per `adb reboot` neu starten, solange jemand daran arbeitet. Einze
 | `…/rosenweg/Wlan.java`, `AdbFreigabe.java`, `AdbSelbst.java`, `Nachlauf.java` | WLAN, Wartung, Aufräumen nach dem Abmelden |
 | `…/rosenweg/RosenwegActivity.java`, `WebAppActivity.java`, `Sperrbild.java` | Startansicht, Web-Apps, Sperrbild |
 | `…/rosenweg/Fernwartung.java`, `FernwartungDienst.java`, `FernwartungBand.java` | Fernwartung: dauerhafter adb-Tunnel zur adb-zentrale, Band „Fernwartung aktiv“, Not-Aus |
-| `…/rosenweg/Vpn.java` | VPN ins Haus für geteilte Telefone ausser Haus (Mobilfunk, fremdes WLAN): WireGuard-Tunnel zu wg-control über die Bibliothek `com.wireguard.android:tunnel` (Apache-2.0), nur das Hausnetz läuft hindurch; im WLAN des Hauses (Adresse aus 100.64.0.0/16) bleibt er zu. Zugang von der Anlage (`POST /api/telefon/vpn`), sperrbar auf /smartphones |
+| `…/rosenweg/Vpn.java` | VPN ins Haus für geteilte Telefone ausser Haus (Mobilfunk, fremdes WLAN): WireGuard-Tunnel zu wg-control über die Bibliothek `com.wireguard.android:tunnel` (Apache-2.0), nur das Hausnetz läuft hindurch; im Hausnetz bleibt er zu (erkannt am TXT-Eintrag `location.rosenweg4303.ch` = „Rosenweg …“, den nur der Namensdienst im Haus kennt). Zugang von der Anlage (`POST /api/telefon/vpn`), sperrbar auf /smartphones |
 | `app/src/main/jniLibs/*/librwtunnel_jni.so`, `…/ch/rosenweg4303/rwtunnel/` | Telefonseite des Tunnels (rwtunnel aus Rosenweg/rosenweg-vm, WireGuard im Prozess); Herkunft in `jniLibs/RWTUNNEL.txt`, erneuern mit `werkzeuge/rwtunnel-holen.sh` |
 | `app/src/main/jni` (NDK) | native Codecs |
 | `assets/logo/` | Logo aus dem Baukasten von rosenweg-basis: Turm, Weg und Rose mit Telefon-Schloss-Plakette, dazu ein monochromes Designsymbol (Android 13+) |
