@@ -77,7 +77,7 @@ android {
         implementation 'ch.rosenweg4303:anmeldeschirm:0.2.1'
         implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
         // VPN ins Haus fuer geteilte Telefone ausser Haus (VpnService + wireguard-go), Apache-2.0
-        implementation 'com.wireguard.android:tunnel:1.0.20230706'
+        implementation 'com.wireguard.android:tunnel:1.0.20230321'
         coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
         // Unit-Tests (./gradlew testDebugUnitTest), nur reine Java-Logik ohne Geraet
         testImplementation 'junit:junit:4.13.2'
