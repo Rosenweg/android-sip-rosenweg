@@ -399,20 +399,42 @@ public final class Katalog {
 	 * Providers). clearApplicationUserData setzt auch die per adb erteilten Sonderrechte zurueck
 	 * (Vollbild ueber der Sperre, exakte Wecker, "Nicht stoeren", Akku-Ausnahme) — fuer den
 	 * Notfall-Alarm des Messengers unbrauchbar. Bestaetigt die App das Loeschen nicht innert
-	 * 10 s, wird wie bisher komplett geloescht (Datenschutz vor Komfort).
+	 * 10 s, wird wie bisher komplett geloescht (Datenschutz vor Komfort). Bietet die App den
+	 * Provider (noch) nicht an, wird sofort komplett geloescht, ohne 10 s zu warten.
+	 * ch.rosenweg4303.messenger ist der neue Flutter-Messenger (loest ch.rosenweg4303.messages ab);
+	 * gleicher Vertrag: Broadcast ch.rosenweg4303.ABGEMELDET, dann call("gewischt") -> ok, zeit.
 	 */
-	static final java.util.Map<String, String> LOESCHT_SELBST = java.util.Collections.singletonMap(
-			"ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
+	static final java.util.Map<String, String> LOESCHT_SELBST;
+	static {
+		java.util.Map<String, String> m = new java.util.HashMap<>();
+		m.put("ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
+		m.put("ch.rosenweg4303.messenger", "ch.rosenweg4303.messenger.rosenweg.loeschen");
+		LOESCHT_SELBST = java.util.Collections.unmodifiableMap(m);
+	}
+
+	/** Hat die App den Bestaetigungs-Provider fuer das Selbst-Loeschen? */
+	private static boolean kannSelbstLoeschen(Context c, String paket) {
+		String authority = LOESCHT_SELBST.get(paket);
+		if (authority == null) return false;
+		try {
+			android.content.pm.ProviderInfo p = c.getPackageManager().resolveContentProvider(authority, 0);
+			return p != null && paket.equals(p.packageName);
+		} catch (Exception e) {
+			return false;
+		}
+	}
 
 	private static void selbstLoeschenLassen(Context c, DevicePolicyManager d, ComponentName a, String paket, boolean ausblenden) {
 		Context app = c.getApplicationContext();
 		long start = System.currentTimeMillis();
 		app.sendBroadcast(new Intent("ch.rosenweg4303.ABGEMELDET").setPackage(paket)
 				.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES), "ch.rosenweg4303.permission.ANLAGE");
+		boolean provider = kannSelbstLoeschen(app, paket);
 		new Thread(() -> {
 			boolean ok = false;
 			android.net.Uri uri = android.net.Uri.parse("content://" + LOESCHT_SELBST.get(paket));
-			for (int i = 0; i < 20 && !ok; i++) {
+			// ohne Provider (App-Fassung ohne Selbst-Loeschen) nicht warten
+			for (int i = 0; provider && i < 20 && !ok; i++) {
 				try { Thread.sleep(500); } catch (InterruptedException ignored) { }
 				try {
 					Bundle r = app.getContentResolver().call(uri, "gewischt", null, null);

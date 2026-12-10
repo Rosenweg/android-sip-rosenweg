@@ -304,6 +304,8 @@ public final class Sperre {
 						android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.READ_CALL_LOG,
 						android.Manifest.permission.WRITE_CALL_LOG},
 				{"ch.rosenweg4303.messages", "android.permission.POST_NOTIFICATIONS"},
+				// neuer Flutter-Messenger (loest messages ab): Meldungen fuer den Notfall-Alarm
+				{"ch.rosenweg4303.messenger", "android.permission.POST_NOTIFICATIONS"},
 		};
 		for (String[] app : liste) {
 			if (!Katalog.installiert(c, app[0])) continue;
