@@ -340,7 +340,7 @@ public class AdbSelbst {
 	/** Apps, die im Ruhemodus Netz brauchen (SIP, MQTT, CardDAV/CalDAV-Abgleich). */
 	static final String[] AKKU_AUSNAHME = {
 			"ch.rosenweg4303.telefon", "ch.rosenweg4303.phone", "ch.rosenweg4303.messages",
-			"ch.rosenweg4303.messenger", "ch.rosenweg4303.contacts", "ch.rosenweg4303.calendar"};
+			"ch.rosenweg4303.contacts", "ch.rosenweg4303.calendar"};
 
 	/** Installiert und nicht ausgeblendet (fuer Ausgeblendete nimmt deviceidle nichts an). */
 	private static boolean sichtbarInstalliert(Context c, String paket) {

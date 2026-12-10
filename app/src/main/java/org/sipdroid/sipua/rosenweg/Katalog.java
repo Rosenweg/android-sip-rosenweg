@@ -401,16 +401,11 @@ public final class Katalog {
 	 * Notfall-Alarm des Messengers unbrauchbar. Bestaetigt die App das Loeschen nicht innert
 	 * 10 s, wird wie bisher komplett geloescht (Datenschutz vor Komfort). Bietet die App den
 	 * Provider (noch) nicht an, wird sofort komplett geloescht, ohne 10 s zu warten.
-	 * ch.rosenweg4303.messenger ist der neue Flutter-Messenger (loest ch.rosenweg4303.messages ab);
-	 * gleicher Vertrag: Broadcast ch.rosenweg4303.ABGEMELDET, dann call("gewischt") -> ok, zeit.
+	 * ch.rosenweg4303.messages ist auch der neue Flutter-Messenger (gleiche applicationId,
+	 * ersetzt die alte App; Provider ${applicationId}.rosenweg.loeschen).
 	 */
-	static final java.util.Map<String, String> LOESCHT_SELBST;
-	static {
-		java.util.Map<String, String> m = new java.util.HashMap<>();
-		m.put("ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
-		m.put("ch.rosenweg4303.messenger", "ch.rosenweg4303.messenger.rosenweg.loeschen");
-		LOESCHT_SELBST = java.util.Collections.unmodifiableMap(m);
-	}
+	static final java.util.Map<String, String> LOESCHT_SELBST = java.util.Collections.singletonMap(
+			"ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
 
 	/** Hat die App den Bestaetigungs-Provider fuer das Selbst-Loeschen? */
 	private static boolean kannSelbstLoeschen(Context c, String paket) {
