@@ -424,6 +424,15 @@ public final class Katalog {
 		}
 	}
 
+	/**
+	 * Gilt die Antwort von call("gewischt") als Bestaetigung? Nur ein Loeschen, das NACH diesem
+	 * Abmelden fertig wurde ([start] vor dem Broadcast genommen): ein frueheres Loeschen (vorige
+	 * Abmeldung, gleicher Prozess) bestaetigt nichts. Ohne Zeit oder mit ok=false: komplett loeschen.
+	 */
+	static boolean bestaetigt(boolean ok, long zeit, long start) {
+		return ok && zeit > 0 && zeit >= start;
+	}
+
 	private static void selbstLoeschenLassen(Context c, DevicePolicyManager d, ComponentName a, String paket, boolean ausblenden) {
 		Context app = c.getApplicationContext();
 		long start = System.currentTimeMillis();
@@ -438,7 +447,7 @@ public final class Katalog {
 				try { Thread.sleep(500); } catch (InterruptedException ignored) { }
 				try {
 					Bundle r = app.getContentResolver().call(uri, "gewischt", null, null);
-					ok = r != null && r.getBoolean("ok", false) && r.getLong("zeit", 0) >= start - 2000;
+					ok = r != null && bestaetigt(r.getBoolean("ok", false), r.getLong("zeit", 0), start);
 				} catch (Exception ignored) {
 					// Provider noch nicht bereit oder App alt: weiter warten, dann komplett loeschen
 				}
