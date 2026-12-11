@@ -1202,8 +1202,6 @@ public class SperrActivity extends Activity {
 		LinearLayout l = new LinearLayout(this);
 		l.setOrientation(LinearLayout.VERTICAL);
 		l.setGravity(Gravity.CENTER_HORIZONTAL);
-		l.setBackgroundColor(Color.parseColor(AnmeldeOberflaeche.BLAU));
-		l.setPadding(dp(24), dp(40), dp(24), dp(24));
 
 		TextView unter = text(15, grau, false);
 		kopfText = unter;
@@ -1309,15 +1307,42 @@ public class SperrActivity extends Activity {
 		wp.bottomMargin = dp(10);
 		l.addView(wechselKnopf, wp);
 
+		// Kleine Bildschirme (XCover 4, 720x1280, Stefan 11.12.2026): alles ueber dem Notruf rollt,
+		// sonst sind "QR-Code scannen" und der Notruf abgeschnitten. Der Notruf steht fest darunter
+		// und bleibt immer sichtbar. Passt alles, fuellt der Inhalt die Hoehe wie bisher (Gewichte).
+		// Die Schrittliste (An-/Abmelden) und die PIN-Seite rollen selbst und folgen dem laufenden
+		// Schritt: solange sie sichtbar sind, ist der Inhalt genau so hoch wie der Platz (wie bisher).
+		android.widget.ScrollView rollen = new android.widget.ScrollView(this) {
+			@Override
+			protected void onMeasure(int breite, int hoehe) {
+				super.onMeasure(breite, hoehe);
+				boolean selbst = (schrittRahmen != null && schrittRahmen.getVisibility() == View.VISIBLE)
+						|| (pinSeite != null && pinSeite.getVisibility() == View.VISIBLE);
+				if (!selbst || getChildCount() == 0) return;
+				getChildAt(0).measure(
+						MeasureSpec.makeMeasureSpec(getMeasuredWidth() - getPaddingLeft() - getPaddingRight(), MeasureSpec.EXACTLY),
+						MeasureSpec.makeMeasureSpec(getMeasuredHeight() - getPaddingTop() - getPaddingBottom(), MeasureSpec.EXACTLY));
+			}
+		};
+		rollen.setFillViewport(true);
+		rollen.addView(l, new android.widget.FrameLayout.LayoutParams(
+				LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+		LinearLayout aussen = new LinearLayout(this);
+		aussen.setOrientation(LinearLayout.VERTICAL);
+		aussen.setGravity(Gravity.CENTER_HORIZONTAL);
+		aussen.setBackgroundColor(Color.parseColor(AnmeldeOberflaeche.BLAU));
+		aussen.setPadding(dp(24), dp(40), dp(24), dp(24));
+		aussen.addView(rollen, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
 		Button notruf = knopf("Notruf", AnmeldeOberflaeche.NOTRUF);
 		notruf.setOnClickListener(v -> notruf());
-		l.addView(notruf, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
+		aussen.addView(notruf, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
 
 		TextView fuss = text(12, grau, false);
 		fuss.setText("Notrufe (112, 117, 118, 144) gehen immer.");
 		fuss.setPadding(0, dp(8), 0, 0);
-		l.addView(fuss);
+		aussen.addView(fuss);
 		anmeldenZeigen(false, "Verbinde mit der Telefonanlage …");
-		return l;
+		return aussen;
 	}
 }
