@@ -17,7 +17,7 @@ commit="$(git -C "$tmp/vm" rev-parse HEAD)"
 # lokales Go von rosenweg-vm, falls vorhanden
 [ -x "$vm/.werkzeuge/go/bin/go" ] && export PATH="$vm/.werkzeuge/go/bin:$PATH"
 "$tmp/vm/native/rwtunnel/bauen.sh" android-jni
-for abi in arm64-v8a x86_64; do
+for abi in arm64-v8a x86_64 armeabi-v7a; do
     install -d "$hier/app/src/main/jniLibs/$abi"
     install -m 0644 "$tmp/vm/native/rwtunnel/build/android-jni/$abi/librwtunnel_jni.so" "$hier/app/src/main/jniLibs/$abi/"
 done
