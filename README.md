@@ -30,6 +30,7 @@ Was die App kann:
 - **Telefon:** Nebenstelle des Geräts, Telefonbuch der Siedlung im Android-Adressbuch, „Telefon suchen“ (klingelt laut, auch stumm oder bei „Nicht stören“).
 - **Startansicht:** Kacheln für die Rosenweg-Web-Apps und die installierten Apps; Sperrbild mit dem Logo der Gruppe oder des Hauses.
 - **WLAN:** richtet das Rosenweg-WLAN mit persönlichem Schlüssel ein.
+- **WLAN ausser Haus:** Geteilte Telefone haben keine SIM. Abgemeldet und ausser Haus (kein Netz oder nicht im Hausnetz) zeigt der Sperrbildschirm «WLAN wählen»: eigene Liste der gefundenen WLANs, Passwort-Eingabe, bei Bedarf ein Fenster für die Anmeldeseite des WLANs (ohne Adresszeile, ohne Herunterladen, schliesst sich, sobald das Internet frei ist). Nach der Anmeldung über dieses WLAN gehört es der Person: Die Anlage merkt es sich, beim Abmelden geht es vom Telefon, bei der nächsten Anmeldung an irgendeinem geteilten Telefon kommt es wieder.
 
 ## Plattformen
 
@@ -100,6 +101,7 @@ Geräte nicht per `adb reboot` neu starten, solange jemand daran arbeitet. Einze
 | `…/rosenweg/Wlan.java`, `AdbFreigabe.java`, `AdbSelbst.java`, `Nachlauf.java` | WLAN, Wartung, Aufräumen nach dem Abmelden |
 | `…/rosenweg/RosenwegActivity.java`, `WebAppActivity.java`, `Sperrbild.java` | Startansicht, Web-Apps, Sperrbild |
 | `…/rosenweg/Fernwartung.java`, `FernwartungDienst.java`, `FernwartungBand.java` | Fernwartung: dauerhafter adb-Tunnel zur adb-zentrale, Band „Fernwartung aktiv“, Not-Aus |
+| `…/rosenweg/WlanPerson.java`, `WlanAuswahlActivity.java`, `WlanPortalActivity.java` | WLAN ausser Haus: Auswahl am Sperrbildschirm, Anmeldeseite fremder WLANs, WLANs der Person (`/api/telefon/wlan/person`) |
 | `…/rosenweg/Vpn.java` | VPN ins Haus für geteilte Telefone ausser Haus (Mobilfunk, fremdes WLAN): WireGuard-Tunnel zu wg-control über die Bibliothek `com.wireguard.android:tunnel` (Apache-2.0), nur das Hausnetz läuft hindurch; im Hausnetz bleibt er zu (erkannt wie bei den Laptops am TXT-Eintrag der lokalen TLD `location.` = „Rosenweg GBT“, den nur der Namensdienst im Haus kennt). Zugang von der Anlage (`POST /api/telefon/vpn`), sperrbar auf /smartphones |
 | `app/src/main/jniLibs/*/librwtunnel_jni.so`, `…/ch/rosenweg4303/rwtunnel/` | Telefonseite des Tunnels (rwtunnel aus Rosenweg/rosenweg-vm, WireGuard im Prozess); Herkunft in `jniLibs/RWTUNNEL.txt`, erneuern mit `werkzeuge/rwtunnel-holen.sh` |
 | `app/src/main/jni` (NDK) | native Codecs |

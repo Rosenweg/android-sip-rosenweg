@@ -103,6 +103,10 @@ public class SperrActivity extends Activity {
 	private TextView kartenHinweis;
 	private View logo;
 	private Button qrKnopf, wechselKnopf, kontoKnopf;
+	/** "WLAN waehlen": nur abgemeldet ausser Haus (WlanAuswahlActivity). */
+	private Button wlanKnopf;
+	/** Wie oft hintereinander "ausser Haus" (erst ab 2 zeigen: kein Aufblitzen beim WLAN-Wechsel). */
+	private int ausserHausGezaehlt;
 	private TextView anmeldeHinweis;
 	private TextView kopfText;
 	private LinearLayout schrittListe;
@@ -344,7 +348,7 @@ public class SperrActivity extends Activity {
 			kopfText.setText(titel);
 			kopfText.setTextSize(26);
 			kopfText.setTextColor(Color.WHITE);
-			for (View v : new View[]{kartenHinweis, anmeldeHinweis, kontoKnopf, qrKnopf, wechselKnopf, meldung,
+			for (View v : new View[]{kartenHinweis, anmeldeHinweis, kontoKnopf, qrKnopf, wechselKnopf, wlanKnopf, meldung,
 					obenPlatz, untenPlatz, ablaufKnoepfe, pinSeite}) {
 				if (v != null) v.setVisibility(View.GONE);
 			}
@@ -498,6 +502,9 @@ public class SperrActivity extends Activity {
 							JSONObject st = Anlage.status(app);
 							if (!st.optBoolean("angemeldet", false)) return fehler("die Telefonanlage kennt die Anmeldung nicht (mehr)");
 							stand[0] = st;
+							// WLANs ausser Haus: das am Sperrbildschirm gewaehlte gehoert jetzt der Person,
+							// ihre uebrigen kommen von der Anlage
+							WlanPerson.nachAnmeldung(app);
 							return ok(neu ? "neu verbunden" : null);
 						} catch (Anlage.AnlageFehler e) {
 							if (e.status == 401) return fehler("Telefon ist an der Anlage nicht als geteiltes Telefon freigegeben");
@@ -917,6 +924,7 @@ public class SperrActivity extends Activity {
 		if (logo != null) logo.setVisibility(an ? View.GONE : View.VISIBLE);
 		if (wechselKnopf != null) wechselKnopf.setVisibility(an ? View.VISIBLE : View.GONE);
 		if (qrKnopf != null) qrKnopf.setText(an ? "Kamera aus" : "QR-Code scannen");
+		if (an && wlanKnopf != null) wlanKnopf.setVisibility(View.GONE);   // kommt mit der naechsten Abfrage wieder
 	}
 
 	private void kameraStarten() {
@@ -1042,8 +1050,34 @@ public class SperrActivity extends Activity {
 			if (++fehlversuche >= 2 && (anlageDa || fehlversuche == 2)) runOnUiThread(() -> anmeldenZeigen(false,
 					"Keine Verbindung zur Telefonanlage – Anmelden ist gerade nicht möglich.\nNotrufe gehen immer."));
 		} finally {
+			try {
+				wlanPruefen();
+			} catch (Exception e) {
+				Log.w(TAG, "wlanPruefen: " + e.getClass().getSimpleName());
+			}
 			prueft = false;
 		}
+	}
+
+	/**
+	 * WLAN ausser Haus (Stefan 11.12.2026): Abgemeldet die WLANs der letzten Person vom Telefon
+	 * nehmen; "WLAN waehlen" nur zeigen, wenn das Telefon kein Netz hat oder nicht im Haus ist.
+	 * Im Takt der Abfrage, nicht im Hauptfaden (die Haus-Erkennung fragt den Namensdienst).
+	 */
+	private void wlanPruefen() {
+		boolean zeigen = false;
+		if (!netzWartet && !ablaufAktiv && !anmeldungLaeuft && Sperre.istDeviceOwner(this)
+				&& !Anlage.prefs(this).getBoolean(Anlage.PREF_ANGEMELDET, false)) {
+			WlanPerson.aufraeumen(this);
+			ausserHausGezaehlt = WlanPerson.ausserHaus(this) ? ausserHausGezaehlt + 1 : 0;
+			zeigen = ausserHausGezaehlt >= 2;
+		} else {
+			ausserHausGezaehlt = 0;
+		}
+		final boolean an = zeigen;
+		runOnUiThread(() -> {
+			if (wlanKnopf != null) wlanKnopf.setVisibility(an && !ablaufAktiv && !kameraAn ? View.VISIBLE : View.GONE);
+		});
 	}
 
 	private void zeige(String t, boolean fehler) {
@@ -1306,6 +1340,13 @@ public class SperrActivity extends Activity {
 		LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
 		wp.bottomMargin = dp(10);
 		l.addView(wechselKnopf, wp);
+
+		wlanKnopf = knopf("WLAN wählen", AnmeldeOberflaeche.KNOPF_DUNKEL);
+		wlanKnopf.setOnClickListener(v -> startActivity(new Intent(this, WlanAuswahlActivity.class)));
+		wlanKnopf.setVisibility(View.GONE);
+		LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+		wlp.bottomMargin = dp(10);
+		l.addView(wlanKnopf, wlp);
 
 		// Kleine Bildschirme (XCover 4, 720x1280, Stefan 11.12.2026): alles ueber dem Notruf rollt,
 		// sonst sind "QR-Code scannen" und der Notruf abgeschnitten. Der Notruf steht fest darunter

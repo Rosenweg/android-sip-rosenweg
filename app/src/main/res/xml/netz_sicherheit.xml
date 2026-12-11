@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anmeldeseiten fremder WLANs (WlanPortalActivity) beginnen unverschluesselt (http): Android und
+     das WLAN leiten die Pruefadresse dorthin um. Darum ist http erlaubt. Die App selbst spricht
+     weiterhin nur https: Anlage (API_STANDARD) und WebAppActivity (erlaubt() verlangt https). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
