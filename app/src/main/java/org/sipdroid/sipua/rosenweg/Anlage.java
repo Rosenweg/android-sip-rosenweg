@@ -224,6 +224,21 @@ public final class Anlage {
 		return anfrage(c, "GET", "/api/telefon/wlan");
 	}
 
+	/**
+	 * GET /api/telefon/wlan/person -> {wlans: [{ssid, passwort, sicherheit: wpa|offen}]}: die WLANs
+	 * ausser Haus der hier angemeldeten Person (WlanPerson). 409 = niemand angemeldet.
+	 */
+	public static JSONObject wlanPerson(Context c) throws Exception {
+		return anfrage(c, "GET", "/api/telefon/wlan/person");
+	}
+
+	/** POST /api/telefon/wlan/person: Dieses WLAN gehoert der hier angemeldeten Person. */
+	public static JSONObject wlanPersonMerken(Context c, String ssid, String passwort, String sicherheit)
+			throws Exception {
+		return anfrage(c, "POST", "/api/telefon/wlan/person", new JSONObject().put("ssid", ssid)
+				.put("passwort", passwort == null ? "" : passwort).put("sicherheit", sicherheit).toString());
+	}
+
 	/** GET /api/telefon/katalog -> {apps: alle Apps des Geraets, ausblenden: System-Apps}. */
 	public static JSONObject katalog(Context c) throws Exception {
 		return anfrage(c, "GET", "/api/telefon/katalog");
