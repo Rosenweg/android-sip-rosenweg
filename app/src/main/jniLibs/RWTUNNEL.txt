@@ -3,3 +3,8 @@ Commit: fbcb589841b84a05c97578ff37a2c0302f2aadf9
 Gebaut: 2026-11-27T19:44:25Z mit go version go1.27.4 darwin/arm64
 bd02e3e54fb62e960fda1795325e46b866cd222be077813e2bf3e668a760bff7  arm64-v8a/librwtunnel_jni.so
 386660a3f2daba9f7d4b139ade18d211ed5e6e5027e2f42d0857ad7715003c4a  x86_64/librwtunnel_jni.so
+
+armeabi-v7a (32-Bit-Telefone, Galaxy XCover 4) nachgebaut, gleicher Quelltext des Tunnels:
+Commit: 46e0aa6effdd73016c54fd98d1e2d99d7ba1ebdd (Rosenweg/rosenweg-vm, Workflow rwtunnel-jni.yml)
+Gebaut: 2026-12-11T15:05:29Z mit go version go1.27.4 linux/amd64, NDK 30.0.16248370
+5b1368acf88c084197b433d7d42e52d6301a1652a0016f7ec6d50e40bc7f51a6  armeabi-v7a/librwtunnel_jni.so
