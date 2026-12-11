@@ -296,7 +296,7 @@ public final class Katalog {
 				Sperre.dpm(c).clearUserRestriction(Sperre.admin(c), android.os.UserManager.DISALLOW_INSTALL_APPS);
 				new android.os.Handler(android.os.Looper.getMainLooper())
 						.postDelayed(() -> installationErlauben(c, false), dauerMs > 0 ? dauerMs : 120_000);
-			} else {
+			} else if (!Sperre.playErlaubt(c)) {   // Technik/Praesident: bleibt offen fuer den Play Store
 				Sperre.dpm(c).addUserRestriction(Sperre.admin(c), android.os.UserManager.DISALLOW_INSTALL_APPS);
 			}
 		} catch (Exception e) {

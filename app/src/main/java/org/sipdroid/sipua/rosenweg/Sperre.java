@@ -266,7 +266,8 @@ public final class Sperre {
 			// auf dem A15 nach der Einrichtung still LinkedIn, Office, Spiele
 			// nachgeschoben). Gilt auch fuer uns: Katalog.installieren hebt es nur
 			// fuer die eigene Installation kurz auf.
-			d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS);
+			// Ausnahme: Sitzung von Technik/Praesident, dort ist der Play Store offen (playStore).
+			if (!playErlaubt(c)) d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS);
 			d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY);
 			// Bewusst NICHT DISALLOW_DEBUGGING_FEATURES: adb bleibt zum Einrichten.
 			String[] erlaubt = new String[ERLAUBT_GESPERRT.length + 1];
@@ -567,6 +568,37 @@ public final class Sperre {
 			}
 		}
 		Log.i(TAG, "Gefaehrliche Einstellungen " + (sperren ? (adbBleibt ? "gesperrt, adb bleibt (Fernwartung)" : "gesperrt") : "offen"));
+		playStore(c);
+	}
+
+	static final String PLAY_STORE = "com.android.vending";
+
+	/**
+	 * Play Store nur fuer Technik/Praesident (Entscheid Stefan 11.12.2026): Auf alten Telefonen
+	 * (Galaxy XCover 4) sind die Google Play-Dienste zu alt fuer WhatsApp und lassen sich nur ueber
+	 * den Play Store aktualisieren. Offen ist er nur in der Sitzung von Technik/Praesident; fuer alle
+	 * anderen und abgemeldet bleibt er ausgeblendet und das Installieren gesperrt.
+	 */
+	static boolean playErlaubt(Context c) {
+		return istDeviceOwner(c) && Anlage.angemeldet(c) && Anlage.prefs(c).getBoolean(PREF_TECHNIK, false);
+	}
+
+	/** Play Store und Installations-Sperre dem Stand anpassen (bei jedem Wechsel und jedem Status). */
+	static void playStore(Context c) {
+		if (!istDeviceOwner(c)) return;
+		DevicePolicyManager d = dpm(c);
+		ComponentName a = admin(c);
+		boolean offen = playErlaubt(c);
+		try {
+			if (offen) d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS);
+			else d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS);
+			if (Katalog.installiert(c, PLAY_STORE) && d.isApplicationHidden(a, PLAY_STORE) == offen) {
+				d.setApplicationHidden(a, PLAY_STORE, !offen);
+				Log.i(TAG, "Play Store " + (offen ? "offen (Technik/Praesident)" : "ausgeblendet"));
+			}
+		} catch (Exception e) {
+			Log.w(TAG, "Play Store: " + e);
+		}
 	}
 
 	/**

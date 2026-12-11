@@ -140,6 +140,7 @@ public final class Ausblenden {
 			for (int i = 0; i < l.length(); i++) soll.add(l.getString(i));
 		} catch (Exception ignored) {}
 		soll.removeAll(geschuetzt(c));
+		if (Sperre.playErlaubt(c)) soll.remove(Sperre.PLAY_STORE);   // Sitzung Technik/Praesident
 		Set<String> bisher = new HashSet<>(Anlage.prefs(c).getStringSet(PREF_AUSGEBLENDET, new HashSet<>()));
 		Set<String> jetzt = new HashSet<>();
 		for (String p : bisher) {
