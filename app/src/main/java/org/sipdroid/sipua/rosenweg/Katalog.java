@@ -296,7 +296,7 @@ public final class Katalog {
 				Sperre.dpm(c).clearUserRestriction(Sperre.admin(c), android.os.UserManager.DISALLOW_INSTALL_APPS);
 				new android.os.Handler(android.os.Looper.getMainLooper())
 						.postDelayed(() -> installationErlauben(c, false), dauerMs > 0 ? dauerMs : 120_000);
-			} else {
+			} else if (!Sperre.playErlaubt(c)) {   // Technik/Praesident: bleibt offen fuer den Play Store
 				Sperre.dpm(c).addUserRestriction(Sperre.admin(c), android.os.UserManager.DISALLOW_INSTALL_APPS);
 			}
 		} catch (Exception e) {
@@ -527,8 +527,24 @@ public final class Katalog {
 		else Nachlauf.vormerken(c, zurueck);
 		// Browser ausserhalb des Katalogs (Chrome): Verlauf, Cookies, Anmeldungen der Person weg
 		if (Build.VERSION.SDK_INT >= 28) {
-			for (String b : browserPakete(c)) {
+			// Android 7 bis 9 (Galaxy XCover 4, 11.12.2026): Chrome ist dort zugleich die WebView des
+			// Systems. Loescht Geraet dessen Daten, beendet Android alle Prozesse, die die WebView
+			// geladen haben - auch Geraet selbst ("stop com.android.chrome, clear data"). Geraet
+			// startete neu, fing das Abmelden von vorn an und loeschte wieder: Endlosschleife.
+			// Darum diesen Browser zuletzt und je Abmeldung nur einmal leeren; gemerkt wird es vor
+			// dem Loeschen, weil der Prozess danach weg ist. Die naechste Anmeldung setzt es zurueck.
+			String webview = webviewPaket();
+			java.util.List<String> browser = new java.util.ArrayList<>(browserPakete(c));
+			if (webview != null && browser.remove(webview)) browser.add(webview);
+			for (String b : browser) {
 				if (!installiert(c, b)) continue;
+				if (b.equals(webview)) {
+					if (Anlage.prefs(c).getBoolean(PREF_WEBVIEW_GELEERT, false)) {
+						Log.i(TAG, "Browserdaten " + b + " bei dieser Abmeldung schon geloescht (WebView des Systems)");
+						continue;
+					}
+					Anlage.prefs(c).edit().putBoolean(PREF_WEBVIEW_GELEERT, true).commit();
+				}
 				try {
 					d.clearApplicationUserData(a, b, Executors.newSingleThreadExecutor(),
 							(p, ok) -> Log.i(TAG, "Browserdaten geloescht " + p + ": " + ok));
@@ -539,8 +555,23 @@ public final class Katalog {
 		}
 	}
 
+	/** Browser, dessen Daten bei dieser Abmeldung schon geloescht sind, weil er die WebView des Systems ist. */
+	private static final String PREF_WEBVIEW_GELEERT = "rosenweg_webview_browser_geleert";
+
+	/** Paket der WebView des Systems (Android 7 bis 9: meist Chrome), sonst null. */
+	private static String webviewPaket() {
+		try {
+			if (Build.VERSION.SDK_INT < 26) return null;
+			android.content.pm.PackageInfo p = android.webkit.WebView.getCurrentWebViewPackage();
+			return p == null ? null : p.packageName;
+		} catch (Throwable e) {
+			return null;
+		}
+	}
+
 	/** Anmelden: freigegebene Apps einblenden und einrichten. */
 	static void freigeben(Context c, JSONArray apps) {
+		Anlage.prefs(c).edit().remove(PREF_WEBVIEW_GELEERT).apply();
 		merkeFreigegeben(c, apps);
 		if (!Sperre.istDeviceOwner(c) || apps == null) return;
 		// Werkzeuge (immer sichtbar) gehoeren nicht zur Liste der Person, bekommen die Anmeldung aber auch
