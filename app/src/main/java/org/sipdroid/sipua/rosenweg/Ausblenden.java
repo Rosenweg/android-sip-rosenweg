@@ -72,8 +72,14 @@ public final class Ausblenden {
 		if (!Sperre.istDeviceOwner(c) || !Katalog.installiert(c, LAUNCHER)) return;
 		try {
 			android.os.Bundle b = new android.os.Bundle();
-			b.putString("unsichtbar", Anlage.prefs(c).getString(PREF_UNSICHTBAR,
+			StringBuilder liste = new StringBuilder(Anlage.prefs(c).getString(PREF_UNSICHTBAR,
 					"com.samsung.android.dialer,com.sec.android.app.camera"));
+			// Apps, die abgemeldet weiterlaufen, aber dieser Person nicht gehoeren (Katalog "weiterlaufen")
+			for (String p : Katalog.weiterlaeuferGesperrt(c)) {
+				if (liste.length() > 0) liste.append(',');
+				liste.append(p);
+			}
+			b.putString("unsichtbar", liste.toString());
 			Sperre.dpm(c).setApplicationRestrictions(Sperre.admin(c), LAUNCHER, b);
 		} catch (Exception e) {
 			Log.w(TAG, "Launcher-Liste: " + e);

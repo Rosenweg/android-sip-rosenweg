@@ -31,6 +31,7 @@ Was die App kann:
 - **Startansicht:** Kacheln für die Rosenweg-Web-Apps und die installierten Apps; Sperrbild mit dem Logo der Gruppe oder des Hauses.
 - **WLAN:** richtet das Rosenweg-WLAN mit persönlichem Schlüssel ein.
 - **Play Store nur für Technik/Präsident:** In deren Sitzung ist der Play Store eingeblendet und das Installieren erlaubt (z. B. um die Google Play-Dienste alter Telefone zu aktualisieren). Für alle anderen und abgemeldet bleibt er ausgeblendet und das Installieren gesperrt.
+- **Läuft abgemeldet weiter** (Katalog-Schalter `weiterlaufen`, Android 7 und neuer): Die App wird beim Abmelden nicht ausgeblendet, sondern angehalten. Sie läuft im Hintergrund, lässt sich aber von niemandem öffnen, der sie nicht nutzen darf, zeigt keine Benachrichtigungen und fehlt im Launcher. Ihre Daten bleiben. Gedacht für WhatsApp Business auf dem Haupttelefon, das sonst nach rund 14 Tagen ohne Verbindung das Gateway verliert.
 - **WLAN ausser Haus:** Geteilte Telefone haben keine SIM. Abgemeldet und ausser Haus (kein Netz oder nicht im Hausnetz) zeigt der Sperrbildschirm «WLAN wählen»: eigene Liste der gefundenen WLANs, Passwort-Eingabe, bei Bedarf ein Fenster für die Anmeldeseite des WLANs (ohne Adresszeile, ohne Herunterladen, schliesst sich, sobald das Internet frei ist). Nach der Anmeldung über dieses WLAN gehört es der Person: Die Anlage merkt es sich, beim Abmelden geht es vom Telefon, bei der nächsten Anmeldung an irgendeinem geteilten Telefon kommt es wieder.
 
 ## Plattformen
