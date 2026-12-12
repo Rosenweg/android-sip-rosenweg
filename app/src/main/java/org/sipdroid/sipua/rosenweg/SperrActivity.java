@@ -457,6 +457,9 @@ public class SperrActivity extends Activity {
 			if (app == null || !"apk".equals(app.optString("art")) || app.optBoolean("immer", false)) continue;
 			String p = app.optString("paket");
 			if (!Katalog.installiert(c, p) || Nachlauf.enthaelt(c, p)) continue;   // Nachlauf: eigener Schritt
+			// Laeuft angehalten weiter (Katalog "weiterlaufen"): gilt als gesperrt. Sonst wuerde das
+			// Nachsperren unten die App ausblenden und ihre Daten loeschen.
+			if (Katalog.laeuftWeiter(app) && Katalog.angehalten(c, p)) continue;
 			try {
 				if (!d.isApplicationHidden(a, p)) l.add(p);
 			} catch (Exception e) {

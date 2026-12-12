@@ -367,7 +367,14 @@ public class AdbSelbst {
 		// Bucket 50). Ausblenden und Daten-Loeschen nehmen sie wieder weg - darum hier immer nachziehen.
 		// Wer in der Ausnahme steht, kommt von selbst in den Bucket EXEMPTED.
 		android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
-		for (String paket : AKKU_AUSNAHME) {
+		java.util.List<String> akku = new java.util.ArrayList<>(java.util.Arrays.asList(AKKU_AUSNAHME));
+		// Apps, die abgemeldet weiterlaufen (Katalog "weiterlaufen"): sonst trennt der Ruhemodus sie vom Netz
+		org.json.JSONArray alle = Katalog.katalog(c);
+		for (int i = 0; i < alle.length(); i++) {
+			org.json.JSONObject x = alle.optJSONObject(i);
+			if (Katalog.laeuftWeiter(x) && x.optString("paket").matches("[A-Za-z0-9_.]+")) akku.add(x.optString("paket"));
+		}
+		for (String paket : akku) {
 			if (pm == null || pm.isIgnoringBatteryOptimizations(paket) || !sichtbarInstalliert(c, paket)) continue;
 			cmd.append("dumpsys deviceidle whitelist +").append(paket).append(";");
 		}

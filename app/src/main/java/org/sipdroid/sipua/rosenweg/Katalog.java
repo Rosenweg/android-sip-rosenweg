@@ -370,6 +370,70 @@ public final class Katalog {
 		return l;
 	}
 
+	/**
+	 * Katalog-Schalter "weiterlaufen": die App bleibt auch abgemeldet installiert und
+	 * eingeblendet, damit sie im Hintergrund weiterlaeuft (WhatsApp Business auf dem
+	 * Haupttelefon: meldet es sich rund 14 Tage nicht, trennt WhatsApp das Gateway).
+	 * Wer sie nicht nutzen darf, kann sie trotzdem nicht oeffnen: sie wird angehalten
+	 * (setPackagesSuspended: keine Fenster, keine Benachrichtigungen, nicht in der
+	 * Uebersicht) und steht beim Launcher auf "nur unsichtbar". Daten bleiben immer.
+	 */
+	static boolean laeuftWeiter(JSONObject app) {
+		return Build.VERSION.SDK_INT >= 24 && app != null && "apk".equals(app.optString("art"))
+				&& app.optBoolean("weiterlaufen", false) && !app.optBoolean("immer", false);
+	}
+
+	/** Installierte Weiterlaeufer, die die angemeldete Person nicht nutzen darf (oder niemand ist angemeldet). */
+	static java.util.Set<String> weiterlaeuferGesperrt(Context c) {
+		java.util.Set<String> s = new java.util.HashSet<>();
+		List<String> frei = apkPakete(freigegeben(c));
+		JSONArray alle = katalog(c);
+		for (int i = 0; i < alle.length(); i++) {
+			JSONObject app = alle.optJSONObject(i);
+			if (!laeuftWeiter(app)) continue;
+			String paket = app.optString("paket");
+			if (installiert(c, paket) && !frei.contains(paket)) s.add(paket);
+		}
+		return s;
+	}
+
+	/** Angehalten und eingeblendet? Dann laeuft die App, ohne dass sie jemand oeffnen kann. */
+	static boolean angehalten(Context c, String paket) {
+		if (Build.VERSION.SDK_INT < 24) return false;
+		try {
+			DevicePolicyManager d = Sperre.dpm(c);
+			ComponentName a = Sperre.admin(c);
+			return d.isPackageSuspended(a, paket) && !d.isApplicationHidden(a, paket);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Weiterlaeufer sperren (anhalten, eingeblendet lassen) oder freigeben. Laesst sich die
+	 * App nicht anhalten, wird sie wie jede andere ausgeblendet: lieber steht sie still,
+	 * als dass sie jemand Fremdes oeffnen kann.
+	 */
+	static void weiterlaeuferSetzen(Context c, String paket, boolean sperren) {
+		if (Build.VERSION.SDK_INT < 24 || !Sperre.istDeviceOwner(c)) return;
+		DevicePolicyManager d = Sperre.dpm(c);
+		ComponentName a = Sperre.admin(c);
+		try {
+			String[] nicht = d.setPackagesSuspended(a, new String[]{paket}, sperren);
+			boolean ok = nicht == null || nicht.length == 0;
+			if (sperren && !ok) {
+				Log.w(TAG, "anhalten abgelehnt, blende aus: " + paket);
+				d.setApplicationHidden(a, paket, true);
+				return;
+			}
+			d.setApplicationHidden(a, paket, false);
+			Log.i(TAG, (sperren ? "laeuft angehalten weiter: " : "wieder offen: ") + paket);
+		} catch (Exception e) {
+			Log.w(TAG, "weiterlaufen " + paket + ": " + e);
+			if (sperren) try { d.setApplicationHidden(a, paket, true); } catch (Exception ignored) {}
+		}
+	}
+
 	/** Abmelden: alle Katalog-Apps verstecken, persoenliche Daten loeschen. */
 	/** Browser, deren Daten beim Abmelden geloescht werden (nicht synchronisierbar, Entscheid 24.11.2026). */
 	static final String[] BROWSER_DATEN = {"com.android.chrome", "com.sec.android.app.sbrowser", "org.mozilla.firefox",
@@ -491,6 +555,10 @@ public final class Katalog {
 						"ch.rosenweg4303.permission.ANLAGE");
 				continue;
 			}
+			if (laeuftWeiter(app)) {
+				weiterlaeuferSetzen(c, paket, true);
+				continue;
+			}
 			// Abmelden erst, wenn alles hochgeladen ist: Apps mit offenen Dateien
 			// bleiben, bis der Nachlauf sie aufraeumt (Nachlauf.java)
 			if (app.optBoolean("persoenlich", true) && (Nachlauf.enthaelt(c, paket) || Nachlauf.offen(c, paket) > 0)) {
@@ -523,6 +591,7 @@ public final class Katalog {
 				Log.w(TAG, "sperren " + paket + ": " + e);
 			}
 		}
+		Ausblenden.launcherListeSetzen(c);   // Weiterlaeufer: beim Launcher unsichtbar
 		if (zurueck.isEmpty() && !Nachlauf.aktiv(c)) Nachlauf.fertigMelden(c);   // Nextcloud-Zugang darf weg
 		else Nachlauf.vormerken(c, zurueck);
 		// Browser ausserhalb des Katalogs (Chrome): Verlauf, Cookies, Anmeldungen der Person weg
@@ -594,6 +663,7 @@ public final class Katalog {
 				if (!Ausblenden.LAUNCHER.equals(paket)) {
 					d.setApplicationRestrictions(a, paket, bundle(app.optJSONObject("konfig")));
 				}
+				if (laeuftWeiter(app)) weiterlaeuferSetzen(c, paket, false);
 				d.setApplicationHidden(a, paket, false);
 				berechtigungenErteilen(c, d, a, paket);
 				// App Bescheid geben (z.B. Rosenweg Uhr: Einstellungen der Person sofort holen).
@@ -604,6 +674,9 @@ public final class Katalog {
 				Log.w(TAG, "freigeben " + paket + ": " + e);
 			}
 		}
+		// Weiterlaeufer, die diese Person nicht nutzen darf: angehalten lassen (auch frisch installierte)
+		for (String paket : weiterlaeuferGesperrt(c)) weiterlaeuferSetzen(c, paket, true);
+		Ausblenden.launcherListeSetzen(c);
 		// Eingeblendete Apps haben ihre Akku-Ausnahme verloren: gleich nachziehen, nicht erst stuendlich
 		final Context app = c.getApplicationContext();
 		new Thread(() -> AdbSelbst.einstellungenPruefen(app), "EinstPruefen").start();
@@ -643,15 +716,21 @@ public final class Katalog {
 	/** Nach einer Installation waehrend niemand angemeldet ist: gleich verstecken. */
 	static void nachInstallation(Context c, String paket) {
 		if (!Sperre.istDeviceOwner(c)) return;
-		boolean immer = false;
+		boolean immer = false, weiter = false;
 		JSONArray alle = katalog(c);
 		for (int i = 0; i < alle.length(); i++) {
 			JSONObject x = alle.optJSONObject(i);
-			if (x != null && paket.equals(x.optString("paket"))) immer = x.optBoolean("immer", false);
+			if (x != null && paket.equals(x.optString("paket"))) {
+				immer = x.optBoolean("immer", false);
+				weiter = laeuftWeiter(x);
+			}
 		}
 		boolean erlaubt = immer || (apkPakete(freigegeben(c)).contains(paket) && Anlage.angemeldet(c));
 		try {
-			Sperre.dpm(c).setApplicationHidden(Sperre.admin(c), paket, !erlaubt);
+			if (weiter) {
+				weiterlaeuferSetzen(c, paket, !erlaubt);
+				Ausblenden.launcherListeSetzen(c);
+			} else Sperre.dpm(c).setApplicationHidden(Sperre.admin(c), paket, !erlaubt);
 		} catch (Exception e) {
 			Log.w(TAG, "nachInstallation " + paket + ": " + e);
 		}
