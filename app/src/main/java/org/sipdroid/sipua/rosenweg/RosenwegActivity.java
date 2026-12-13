@@ -474,8 +474,7 @@ public class RosenwegActivity extends Activity {
 	private void abmeldenBestaetigen() {
 		new AlertDialog.Builder(this)
 				.setMessage("Abmelden? Persönliche Daten in den Apps werden gelöscht.")
-				.setPositiveButton("Abmelden", (d, w) -> startService(
-						new Intent(this, AnmeldeDienst.class).setAction(AnmeldeDienst.AKTION_ABMELDEN)))
+				.setPositiveButton("Abmelden", (d, w) -> AbmeldenActivity.starten(this))
 				.setNegativeButton("Abbrechen", null)
 				.show();
 	}

@@ -112,7 +112,7 @@ public class SperrActivity extends Activity {
 	private LinearLayout schrittListe;
 	private android.widget.ScrollView schrittRahmen;
 	private LinearLayout ablaufKnoepfe;
-	private Button nochmalsKnopf, abbrechenKnopf;
+	private Button nochmalsKnopf, abbrechenKnopf, ablaufWlanKnopf;
 	private View obenPlatz, untenPlatz;
 	private LinearLayout pinSeite;
 	private android.widget.ScrollView pinRollen;
@@ -347,7 +347,9 @@ public class SperrActivity extends Activity {
 					Log.w(TAG, name + ": angehalten bei \"" + s[i].titel + "\": " + e.text);
 					schritt(i, FEHLER, e.text);
 					final int bei = i;
-					runOnUiThread(() -> knoepfeZeigen(() -> ablaufLaufen(name, s, bei, fertig, abbrechen), abbrechen));
+					// Abmelden: ohne Verbindung zur Anlage auch "WLAN waehlen" (Stefan 13.12.2026)
+					final boolean wlan = "Abmeldung".equals(name);
+					runOnUiThread(() -> knoepfeZeigen(() -> ablaufLaufen(name, s, bei, fertig, abbrechen), abbrechen, wlan));
 					return;
 				}
 				int stand = e.stand == FEHLER ? WARNUNG : e.stand;
@@ -358,7 +360,8 @@ public class SperrActivity extends Activity {
 		}, name).start();
 	}
 
-	private void knoepfeZeigen(Runnable nochmals, Runnable abbrechen) {
+	private void knoepfeZeigen(Runnable nochmals, Runnable abbrechen, boolean wlan) {
+		ablaufWlanKnopf.setVisibility(wlan ? View.VISIBLE : View.GONE);
 		nochmalsKnopf.setOnClickListener(v -> {
 			ablaufKnoepfe.setVisibility(View.GONE);
 			nochmals.run();
@@ -1319,6 +1322,12 @@ public class SperrActivity extends Activity {
 		LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
 		np.bottomMargin = dp(10);
 		ablaufKnoepfe.addView(nochmalsKnopf, np);
+		ablaufWlanKnopf = knopf("WLAN wählen", AnmeldeOberflaeche.KNOPF_DUNKEL);
+		ablaufWlanKnopf.setOnClickListener(v -> startActivity(new Intent(this, WlanAuswahlActivity.class)));
+		ablaufWlanKnopf.setVisibility(View.GONE);
+		LinearLayout.LayoutParams awp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+		awp.bottomMargin = dp(10);
+		ablaufKnoepfe.addView(ablaufWlanKnopf, awp);
 		abbrechenKnopf = knopf("Abbrechen", "#1E40AF");
 		LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
 		ap.bottomMargin = dp(10);
