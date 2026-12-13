@@ -157,11 +157,9 @@ public class SperrActivity extends Activity {
 		Neustart.abschliessen(this);
 		// Einrichtung beim Anmelden laeuft (oder wartet auf "Nochmals versuchen"): sie gehoert der Bildschirm
 		if (anmeldungLaeuft) return;
-		// Zurueck aus dem Anmeldefenster und schon angemeldet: nicht wieder sperren.
-		if (!netzWartet && Anlage.angemeldet(this)) {
-			entsperrt(Anlage.name(this), null);
-			return;
-		}
+		// Zurueck aus dem Anmeldefenster (oder Karte ueber NfcKarte) und schon angemeldet: nicht wieder
+		// sperren, sondern die Einrichtung ausfuehren (entsperrt), erst danach wird freigegeben.
+		if (angemeldetUebernehmen()) return;
 		Sperre.grundregeln(this);
 		if (Sperre.istDeviceOwner(this) && !imLockTask()) {
 			try {
@@ -180,6 +178,38 @@ public class SperrActivity extends Activity {
 			kartenleserEin();
 		}
 		handler.post(takt);
+	}
+
+	/**
+	 * Anmeldung von ausserhalb (Anmeldefenster WebAppActivity, Karte ueber NfcKarte): Die Anlage hat
+	 * die Sitzung schon (Anlage.einloesen/karte merken sie). Freigegeben wird aber erst am Ende des
+	 * Einrichtungsbildschirms; bis dahin bleiben Kiosk und Statusleiste zu.
+	 */
+	static void anmeldungUebernehmen(Context c) {
+		SperrActivity a = aktiv;
+		if (a != null) a.runOnUiThread(a::angemeldetUebernehmen);
+		try {
+			c.startActivity(new Intent(c, SperrActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+					| Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+		} catch (Exception e) {
+			Log.w(TAG, "Sperrbildschirm nach der Anmeldung: " + e.getMessage());
+		}
+	}
+
+	@Override
+	protected void onNewIntent(Intent i) {
+		super.onNewIntent(i);
+		setIntent(i);
+		angemeldetUebernehmen();
+	}
+
+	/** Angemeldet, aber noch nicht eingerichtet: Einrichtung starten. true = laeuft (oder lief schon). */
+	private boolean angemeldetUebernehmen() {
+		if (isFinishing()) return false;
+		if (anmeldungLaeuft) return true;
+		if (netzWartet || !Anlage.angemeldet(this)) return false;
+		entsperrt(Anlage.name(this), null);
+		return true;
 	}
 
 	/** Abmelde-Pruefung laeuft (inkl. WLAN-Wechsel), Kartenleser erst danach. */

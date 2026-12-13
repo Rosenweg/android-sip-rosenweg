@@ -127,7 +127,10 @@ public class WebAppActivity extends Activity {
 						finish();
 						return;
 					}
-					Sperre.freigeben(this, r.optString("name", ""), r.optJSONArray("apps"));
+					// Nicht selbst freigeben: der Sperrbildschirm fuehrt die Einrichtung Schritt fuer Schritt
+					// aus und bleibt bis zum Ende im Kiosk (12.12.2026: 2104 war waehrend der Anmeldung schon
+					// bedienbar, weil hier sofort Statusleiste und Launcher freigegeben wurden).
+					SperrActivity.anmeldungUebernehmen(this);
 					setResult(RESULT_OK);
 					finish();
 				});

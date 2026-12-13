@@ -392,12 +392,14 @@ public final class Sperre {
 
 	/**
 	 * Android-Sperrbildschirm (Keyguard, mit persoenlicher PIN): keine Kamera, keine
-	 * Benachrichtigungen, keine Verknuepfungen - sonst waere dort nach einem Neustart, bevor
-	 * die PIN weg ist, etwas bedienbar (Stefan 27.11.2026).
+	 * Verknuepfungen - sonst waere dort nach einem Neustart, bevor die PIN weg ist, etwas
+	 * bedienbar (Stefan 27.11.2026). Benachrichtigungen nur ohne Inhalt ("Inhalt ausgeblendet"),
+	 * ausser der eigenen Abmelden-Meldung (AnmeldeDienst, VISIBILITY_PUBLIC): sie steht dort voll,
+	 * mit Knopf "Abmelden" ohne PIN (Stefan 12.12.2026; vorher gar keine Benachrichtigungen).
 	 */
 	static void keyguardRegeln(DevicePolicyManager d, ComponentName a) {
 		int aus = DevicePolicyManager.KEYGUARD_DISABLE_SECURE_CAMERA
-				| DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS;
+				| DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS;
 		if (Build.VERSION.SDK_INT >= 34) aus |= DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL;
 		try {
 			if (d.getKeyguardDisabledFeatures(a) != aus) d.setKeyguardDisabledFeatures(a, aus);

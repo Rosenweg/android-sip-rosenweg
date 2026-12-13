@@ -15,11 +15,15 @@ import android.os.Looper;
 import android.util.Log;
 
 import org.json.JSONObject;
+import org.sipdroid.sipua.R;
 
 /**
  * Laeuft, solange jemand am geteilten Telefon angemeldet ist.
  *
- * - Dauerhafte Benachrichtigung "Angemeldet: Name" mit Knopf "Abmelden".
+ * - Dauerhafte Benachrichtigung "Angemeldet: Name" mit Knopf "Abmelden": eigener Kanal "Abmelden",
+ *   eigenes Symbol, rot, zuoberst und auch auf dem Android-Sperrbildschirm (Stefan 12.12.2026:
+ *   "eigene Dauerbenachrichtigung zum Abmelden", gut erkennbar und auf dem Sperrbildschirm).
+ *   Abmelden geht dort ohne PIN: wer es vergessen hat, kann so abgemeldet werden.
  * - Fragt alle 30 s bei der Anlage nach. Ist die Sitzung dort weg (Abmelden im
  *   Browser oder im Admin), sperrt das Geraet wieder.
  *
@@ -28,7 +32,11 @@ import org.json.JSONObject;
  */
 public class AnmeldeDienst extends Service {
 	private static final String TAG = "RosenwegAnmeldung";
-	private static final String KANAL = "rosenweg_anmeldung";
+	/** Eigener Kanal (die Wichtigkeit eines Kanals laesst sich nachtraeglich nicht aendern). */
+	private static final String KANAL = "rosenweg_abmelden";
+	/** Frueherer Kanal (Wichtigkeit niedrig: auf Samsung eingeklappt unter "Stumm"), wird entfernt. */
+	private static final String KANAL_ALT = "rosenweg_anmeldung";
+	private static final int ROT = 0xFFD93025;
 	private static final int NR = 4303;
 	private static final long ABFRAGE_MS = 30000;
 	static final String AKTION_ABMELDEN = "ch.rosenweg4303.telefon.ABMELDEN";
@@ -121,9 +129,16 @@ public class AnmeldeDienst extends Service {
 	private void zeigeBenachrichtigung() {
 		NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 		if (Build.VERSION.SDK_INT >= 26 && nm != null) {
-			NotificationChannel k = new NotificationChannel(KANAL, "Anmeldung", NotificationManager.IMPORTANCE_LOW);
+			// Normale Wichtigkeit, damit sie nicht unter "Stumm" landet - aber ohne Ton und Vibration
+			NotificationChannel k = new NotificationChannel(KANAL, "Abmelden", NotificationManager.IMPORTANCE_DEFAULT);
+			k.setDescription("Solange jemand angemeldet ist: Name und Knopf zum Abmelden");
 			k.setShowBadge(false);
+			k.setSound(null, null);
+			k.enableVibration(false);
+			k.enableLights(false);
+			k.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 			nm.createNotificationChannel(k);
+			nm.deleteNotificationChannel(KANAL_ALT);
 		}
 		Intent ab = new Intent(this, AnmeldeDienst.class).setAction(AKTION_ABMELDEN);
 		int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -132,13 +147,23 @@ public class AnmeldeDienst extends Service {
 		String name = Anlage.name(this);
 		Notification.Builder b = Build.VERSION.SDK_INT >= 26
 				? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
-		b.setSmallIcon(android.R.drawable.stat_sys_phone_call)
+		Notification.Action.Builder knopf = new Notification.Action.Builder(null, "Abmelden", abPi);
+		// Vom Sperrbildschirm ohne PIN: Abmelden gibt nichts preis, es schliesst nur die Sitzung
+		if (Build.VERSION.SDK_INT >= 31) knopf.setAuthenticationRequired(false);
+		b.setSmallIcon(R.drawable.ic_abmelden_24)
 				.setContentTitle("Angemeldet: " + (name.isEmpty() ? "…" : name))
-				.setContentText((Anlage.nummer(this).isEmpty() ? "" : "Tel. " + Anlage.nummer(this) + " · ")
+				.setContentText("Fertig? Bitte abmelden · "
+						+ (Anlage.nummer(this).isEmpty() ? "" : "Tel. " + Anlage.nummer(this) + " · ")
 						+ "Gerät " + Anlage.nebenstelle(this))
 				.setOngoing(true)
 				.setShowWhen(false)
-				.addAction(new Notification.Action.Builder(null, "Abmelden", abPi).build());
+				.setVisibility(Notification.VISIBILITY_PUBLIC)
+				.setCategory(Notification.CATEGORY_STATUS)
+				.setPriority(Notification.PRIORITY_HIGH)   // vor Android 8: zuoberst
+				.addAction(knopf.build());
+		if (Build.VERSION.SDK_INT >= 21) b.setColor(ROT);
+		// Eingefaerbt (nur Vordergrund-Dienste, ab Android 8): faellt auf und steht oben
+		if (Build.VERSION.SDK_INT >= 26) b.setColorized(true);
 		Notification n = b.build();
 		if (Build.VERSION.SDK_INT >= 34) {
 			startForeground(NR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);

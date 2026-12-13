@@ -24,6 +24,7 @@ Rosenweg Gerät ist der Device Owner der geteilten Smartphones im Rosenweg. Es s
 Was die App kann:
 
 - **Anmelden und Abmelden:** Sperrbildschirm mit Anmeldung per NFC-Karte (UniFi Access), QR-Code oder Rosenweg-Konto; persönliche PIN als Bildschirmsperre.
+- **Abmelden-Benachrichtigung:** Solange jemand angemeldet ist, steht zuoberst eine eigene, rote Dauerbenachrichtigung „Angemeldet: Name“ mit Knopf „Abmelden“ (Kanal „Abmelden“, ohne Ton). Sie steht auch auf dem Android-Sperrbildschirm, und dort geht Abmelden ohne PIN. Andere Benachrichtigungen zeigt der Sperrbildschirm nur ohne Inhalt.
 - **Sauber abmelden:** Daten persönlicher Apps und Web-Sitzungen werden gelöscht – erst, wenn alle Apps ihre Dateien hochgeladen haben.
 - **App-Katalog:** installiert die freigegebenen Apps still von der Telefonanlage, blendet sie ohne Anmeldung aus, entfernt verschwundene; andere Installationen sind gesperrt.
 - **Zugänge für die Apps:** Nextcloud, persönliche Telefonnummer, Messenger, Einstellungen und Startseite pro Person.

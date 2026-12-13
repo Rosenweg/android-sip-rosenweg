@@ -325,9 +325,14 @@ public class WlanDebug extends BroadcastReceiver {
 			try { Thread.sleep(warteMs); } catch (InterruptedException e) { return; }
 			if ((!zentralAn(app) && !Fernwartung.adbDauerhaft(app)) || !an(app) || tcpOffen()) return;
 			String f = AdbSelbst.tcpWiederherstellen(app);
+			// Vor Android 11 geht es nie: nur einmal je Prozess melden statt alle paar Sekunden
+			if (android.os.Build.VERSION.SDK_INT < 30 && tcpAltGemeldet) return;
+			tcpAltGemeldet = true;
 			Log.i(TAG, "Port " + TCP_PORT + " war zu: " + (f == null ? "wiederhergestellt" : f));
 		}, "TcpPruefen").start();
 	}
+
+	private static volatile boolean tcpAltGemeldet;
 
 	// ─── Port per mDNS finden (adbd meldet "_adb-tls-connect._tcp") ──────────────────
 
