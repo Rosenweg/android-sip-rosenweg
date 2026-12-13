@@ -14,8 +14,8 @@ android {
         // 21: natives Multidex (zxing sprengt sonst die 64K-Grenze), Device-Owner-APIs
         minSdk 21
         targetSdk 35
-        versionCode 265
-        versionName "1.4-rosenweg.99"
+        versionCode 266
+        versionName "1.4-rosenweg.100"
     }
 
     signingConfigs {

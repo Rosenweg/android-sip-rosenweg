@@ -107,6 +107,8 @@ public class SperrActivity extends Activity {
 	private Button wlanKnopf;
 	/** Wie oft hintereinander "ausser Haus" (erst ab 2 zeigen: kein Aufblitzen beim WLAN-Wechsel). */
 	private int ausserHausGezaehlt;
+	/** Oberflaeche des Access Points ohne Uplink schon gezeigt - einmal je Ausfall, nicht in Schleife. */
+	private boolean routerGezeigt;
 	private TextView anmeldeHinweis;
 	private TextView kopfText;
 	private LinearLayout schrittListe;
@@ -1111,8 +1113,17 @@ public class SperrActivity extends Activity {
 			ausserHausGezaehlt = 0;
 		}
 		final boolean an = zeigen;
+		// Rosenweg-Access-Point ohne Uplink: seine Oberflaeche geht von selbst auf, wie eine Anmeldeseite
+		// (Stefan 13.12.2026). Einmal je Ausfall; nach Trennen vom WLAN oder wenn der Uplink da war, wieder.
+		final boolean ohneUplink = Spezialrouter.ohneUplink(this);
+		if (!ohneUplink) routerGezeigt = false;
+		final boolean oeffnen = ohneUplink && !routerGezeigt && !netzWartet && !ablaufAktiv && !anmeldungLaeuft;
 		runOnUiThread(() -> {
 			if (wlanKnopf != null) wlanKnopf.setVisibility(an && !ablaufAktiv && !kameraAn ? View.VISIBLE : View.GONE);
+			if (oeffnen && laeuft && !ablaufAktiv && !anmeldungLaeuft && !isFinishing()) {
+				routerGezeigt = true;
+				startActivity(WebAppActivity.routerOeffnen(this));
+			}
 		});
 	}
 
