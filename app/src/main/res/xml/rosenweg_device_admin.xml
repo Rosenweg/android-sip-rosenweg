@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rosenweg: Device-Admin-Richtlinien. Device Owner braucht keine einzelnen
-     Policies fuer Lock-Task/Persistent-Preferred-Activities; die Liste ist leer
-     gehalten, damit nichts mehr erlaubt ist als noetig. -->
+     Policies fuer Lock-Task/Persistent-Preferred-Activities; die Liste bleibt
+     so kurz wie moeglich.
+     disable-keyguard-features: setKeyguardDisabledFeatures (Sperre.keyguardRegeln:
+     Kamera, Verknuepfungen, Benachrichtigungsinhalt auf dem Android-Sperrbildschirm).
+     Ohne Eintrag verweigert Android 9 den Aufruf mit SecurityException (Haupttelefon
+     2104, 12.12.2026), die Regeln griffen dort nie. Aktive Admins lesen die Liste
+     beim naechsten Neustart des Telefons neu ein. -->
 <device-admin>
-    <uses-policies />
+    <uses-policies>
+        <disable-keyguard-features />
+    </uses-policies>
 </device-admin>

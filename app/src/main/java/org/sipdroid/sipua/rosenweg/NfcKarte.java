@@ -65,6 +65,12 @@ public class NfcKarte extends Activity {
 			Log.i(TAG, "Karte ignoriert (schon angemeldet oder nicht eingerichtet)");
 			return;
 		}
+		if (Sperre.abmeldungOffen(app)) {
+			// Die Abmelde-Pruefung des Sperrbildschirms wuerde eine neue Sitzung wieder abmelden
+			Log.i(TAG, "Karte ignoriert (Abmeldung wird noch geprueft)");
+			Toast.makeText(app, "Bitte kurz warten: Die Abmeldung ist noch nicht fertig.", Toast.LENGTH_LONG).show();
+			return;
+		}
 		anmelden(app, uid, new Ergebnis() {
 			@Override
 			public void angemeldet(org.json.JSONObject r) {
@@ -74,7 +80,8 @@ public class NfcKarte extends Activity {
 							Toast.LENGTH_LONG).show();
 					return;
 				}
-				Sperre.freigeben(app, r.optString("name", ""), r.optJSONArray("apps"));
+				// Wie das Anmeldefenster: der Sperrbildschirm fuehrt die Einrichtung aus und gibt erst danach frei
+				SperrActivity.anmeldungUebernehmen(app);
 			}
 
 			@Override

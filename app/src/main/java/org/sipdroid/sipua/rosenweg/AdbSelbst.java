@@ -434,6 +434,11 @@ public class AdbSelbst {
 	 */
 	public static synchronized String tcpWiederherstellen(Context c) {
 		if (WlanDebug.tcpOffen()) return null;
+		// "Debugging ueber WLAN" (adb_wifi_enabled, TLS) gibt es erst ab Android 11. Davor verweigert
+		// Android das Einschalten mit SecurityException - 2104 (Android 9, 12.12.2026) versuchte es
+		// alle 5 s. Dort oeffnet Port 5555 nach einem Neustart nur "adb tcpip 5555" ueber USB.
+		if (Build.VERSION.SDK_INT < 30) return "nicht moeglich: Android " + Build.VERSION.RELEASE
+				+ " hat kein Debugging über WLAN (Port 5555 nach Neustart nur per USB: adb tcpip 5555)";
 		if (!Sperre.istDeviceOwner(c)) return "nicht moeglich: kein Device Owner";
 		if (Fernwartung.notAus(c)) return "nicht moeglich: Fernwartung per Not-Aus aus";
 		if (!freigegeben(c)) return "nicht moeglich: eigener Schluessel noch nicht freigegeben (Einrichtungsskript)";

@@ -157,11 +157,9 @@ public class SperrActivity extends Activity {
 		Neustart.abschliessen(this);
 		// Einrichtung beim Anmelden laeuft (oder wartet auf "Nochmals versuchen"): sie gehoert der Bildschirm
 		if (anmeldungLaeuft) return;
-		// Zurueck aus dem Anmeldefenster und schon angemeldet: nicht wieder sperren.
-		if (!netzWartet && Anlage.angemeldet(this)) {
-			entsperrt(Anlage.name(this), null);
-			return;
-		}
+		// Zurueck aus dem Anmeldefenster (oder Karte ueber NfcKarte) und schon angemeldet: nicht wieder
+		// sperren, sondern die Einrichtung ausfuehren (entsperrt), erst danach wird freigegeben.
+		if (angemeldetUebernehmen()) return;
 		Sperre.grundregeln(this);
 		if (Sperre.istDeviceOwner(this) && !imLockTask()) {
 			try {
@@ -180,6 +178,38 @@ public class SperrActivity extends Activity {
 			kartenleserEin();
 		}
 		handler.post(takt);
+	}
+
+	/**
+	 * Anmeldung von ausserhalb (Anmeldefenster WebAppActivity, Karte ueber NfcKarte): Die Anlage hat
+	 * die Sitzung schon (Anlage.einloesen/karte merken sie). Freigegeben wird aber erst am Ende des
+	 * Einrichtungsbildschirms; bis dahin bleiben Kiosk und Statusleiste zu.
+	 */
+	static void anmeldungUebernehmen(Context c) {
+		SperrActivity a = aktiv;
+		if (a != null) a.runOnUiThread(a::angemeldetUebernehmen);
+		try {
+			c.startActivity(new Intent(c, SperrActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+					| Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+		} catch (Exception e) {
+			Log.w(TAG, "Sperrbildschirm nach der Anmeldung: " + e.getMessage());
+		}
+	}
+
+	@Override
+	protected void onNewIntent(Intent i) {
+		super.onNewIntent(i);
+		setIntent(i);
+		angemeldetUebernehmen();
+	}
+
+	/** Angemeldet, aber noch nicht eingerichtet: Einrichtung starten. true = laeuft (oder lief schon). */
+	private boolean angemeldetUebernehmen() {
+		if (isFinishing()) return false;
+		if (anmeldungLaeuft) return true;
+		if (netzWartet || !Anlage.angemeldet(this)) return false;
+		entsperrt(Anlage.name(this), null);
+		return true;
 	}
 
 	/** Abmelde-Pruefung laeuft (inkl. WLAN-Wechsel), Kartenleser erst danach. */
@@ -1323,8 +1353,18 @@ public class SperrActivity extends Activity {
 		Button konto = knopf(AnmeldeOberflaeche.KONTO_KNOPF, AnmeldeOberflaeche.KNOPF);
 		kontoKnopf = konto;
 		konto.setTextColor(Color.WHITE);
-		konto.setOnClickListener(v -> startActivity(new Intent(this, WebAppActivity.class)
-				.putExtra(WebAppActivity.EXTRA_ANMELDEN, true)));
+		konto.setOnClickListener(v -> {
+			// Altes Browserfenster (Android 9: Chrome 74) zeigt die Anmeldeseiten leer (13.12.2026)
+			int chrome = WebAppActivity.chromeVersion(this);
+			if (chrome > 0 && chrome < WebAppActivity.CHROME_MINDESTENS) {
+				Log.w(TAG, "Konto-Anmeldung: Browserfenster zu alt (Chrome " + chrome + ")");
+				zeige("Die Anmeldung mit dem Rosenweg-Konto geht auf diesem Telefon noch nicht: "
+						+ "sein Browser ist zu alt (Chrome " + chrome + "). Bitte mit der Karte oder "
+						+ "dem QR-Code anmelden. Die Technik kann Chrome im Play Store aktualisieren.", true);
+				return;
+			}
+			startActivity(new Intent(this, WebAppActivity.class).putExtra(WebAppActivity.EXTRA_ANMELDEN, true));
+		});
 		LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
 		kp.bottomMargin = dp(10);
 		l.addView(konto, kp);

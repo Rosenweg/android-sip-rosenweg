@@ -38,6 +38,7 @@ public final class Neustart {
 	private static final String BOOT = "boot_zahl";
 	private static final String ZEIT = "elapsed";
 	private static final String LOKAL = "lokal_abmelden";
+	private static final String FERN = "fern_auftrag";
 	/** elapsedRealtime hoechstens jede Minute speichern (wird bei jedem angemeldet() geprueft). */
 	private static final long SCHREIBEN_MS = 60_000;
 
@@ -110,6 +111,35 @@ public final class Neustart {
 		prefs(c).edit().putBoolean(LOKAL, false).commit();
 		Sperre.sperren(c);
 		return true;
+	}
+
+	/**
+	 * Neustart aus der Ferne (Stefan 13.12.2026): Telefone mit Android 9 haben kein "Debugging ueber
+	 * WLAN"; nach einem Neustart sind sie per adb nur noch ueber USB erreichbar. Die Anlage gibt im
+	 * Status "neustart" (Auftragszeit, epoch s) mit, solange der Auftrag gilt. Jeder Auftrag wird nur
+	 * einmal ausgefuehrt. Herunterfahren beendet die Sitzung wie ein Neustart von Hand ({@link #beobachten}).
+	 * Waehrend eines Gespraechs verweigert Android den Neustart: dann beim naechsten Status wieder.
+	 */
+	static void ausFerne(Context c, long auftrag) {
+		if (auftrag <= 0) return;
+		SharedPreferences p = prefs(c);
+		if (p.getLong(FERN, 0) >= auftrag) return;
+		p.edit().putLong(FERN, auftrag).commit();
+		if (Build.VERSION.SDK_INT < 24 || !Sperre.istDeviceOwner(c)) {
+			Log.w(TAG, "Neustart aus der Ferne nicht moeglich ("
+					+ (Build.VERSION.SDK_INT < 24 ? "Android zu alt" : "kein Device Owner") + ")");
+			return;
+		}
+		Log.w(TAG, "Neustart aus der Ferne (Auftrag " + auftrag + ")");
+		try {
+			Sperre.dpm(c).reboot(Sperre.admin(c));
+		} catch (IllegalStateException e) {
+			// laufendes Gespraech: Auftrag offen lassen, der naechste Status versucht es wieder
+			Log.w(TAG, "Neustart aus der Ferne verschoben: " + e.getMessage());
+			p.edit().remove(FERN).commit();
+		} catch (Exception e) {
+			Log.w(TAG, "Neustart aus der Ferne: " + e);
+		}
 	}
 
 	private static BroadcastReceiver aus;
