@@ -114,7 +114,7 @@ public class RosenwegActivity extends Activity {
 		return p;
 	}
 
-	/** App-Kachel im Raster: Symbol der App (Web-Apps: Anfangsbuchstabe) und Name darunter. */
+	/** App-Kachel im Raster: Symbol der App (ohne Symbol: Anfangsbuchstabe) und Name darunter. */
 	private LinearLayout appKachel(String name, android.graphics.drawable.Drawable symbol, Runnable aktion) {
 		LinearLayout k = new LinearLayout(this);
 		k.setOrientation(LinearLayout.VERTICAL);
@@ -148,6 +148,32 @@ public class RosenwegActivity extends Activity {
 		return k;
 	}
 
+	/**
+	 * Symbol einer Web-App im Rosenweg-Stil (rotes Wappen, weisses Zeichen; erzeugt mit
+	 * rosenweg-basis werkzeug/logo/baukasten.py). Gewaehlt im Katalog (Feld «symbol», /smartphones);
+	 * leer: nach Paket, sonst der Globus.
+	 */
+	static int webSymbol(String symbol, String paket) {
+		String s = symbol == null ? "" : symbol.trim();
+		if (s.isEmpty()) {
+			switch (paket == null ? "" : paket) {
+				case "web.portal": s = "portal"; break;
+				case "web.mail": s = "mail"; break;
+				case "web.nextcloud": s = "dateien"; break;
+				case "web.chat": s = "messenger"; break;
+				default: s = "webseite";
+			}
+		}
+		switch (s) {
+			case "portal": return R.drawable.web_symbol_portal;
+			case "mail": return R.drawable.web_symbol_mail;
+			case "dateien": return R.drawable.web_symbol_dateien;
+			case "messenger": return R.drawable.web_symbol_messenger;
+			case "rosenweg": return R.drawable.web_symbol_rosenweg;
+			default: return R.drawable.web_symbol_webseite;
+		}
+	}
+
 	/** Apps der Person als Raster mit drei Spalten. */
 	private android.view.View appRaster(JSONArray apps) {
 		android.widget.GridLayout g = new android.widget.GridLayout(this);
@@ -161,6 +187,7 @@ public class RosenwegActivity extends Activity {
 			android.graphics.drawable.Drawable symbol = null;
 			if ("web".equals(a.optString("art"))) {
 				String url = a.optString("url");
+				symbol = getResources().getDrawable(webSymbol(a.optString("symbol"), a.optString("paket")), getTheme());
 				aktion = () -> startActivity(WebAppActivity.oeffnen(this, name, url));
 			} else {
 				String paket = a.optString("paket");
