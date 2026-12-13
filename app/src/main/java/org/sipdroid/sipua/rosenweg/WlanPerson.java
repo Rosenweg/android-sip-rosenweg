@@ -66,7 +66,7 @@ final class WlanPerson {
 	}
 
 	/**
-	 * Ausser Haus: kein WLAN (oder Kabel) verbunden, oder die Haus-Erkennung (TXT "location.", wie
+	 * Ausser Haus: kein WLAN (oder Kabel) verbunden, oder die Haus-Erkennung (TXT "location." bzw. "location.rosenweg4303.ch", wie
 	 * beim VPN) sagt "nicht im Haus". Blockiert bis zu einigen Sekunden: nicht im Hauptfaden.
 	 */
 	static boolean ausserHaus(Context c) {

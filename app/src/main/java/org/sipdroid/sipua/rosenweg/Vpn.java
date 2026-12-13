@@ -82,9 +82,17 @@ public final class Vpn {
 	 * oeffentlich nicht gibt, kann niemand versehentlich veroeffentlichen; und sie liegt in
 	 * keiner Zone, die durch den Tunnel laeuft.
 	 */
-	private static final String ORT_NAME = "location", ORT_TEXT = "Rosenweg";
+	private static final String ORT_TEXT = "Rosenweg";
+	/**
+	 * Beide Namen fragen, einer genuegt (Stefan 13.12.2026: Telefone zeigten "WLAN wählen", obwohl
+	 * location.rosenweg4303.ch im Haus aufloest). Die lokale TLD reicht nicht jeder Namensdienst weiter.
+	 */
+	private static final String[] ORT_NAMEN = {"location", "location.rosenweg4303.ch"};
 	/** Antwort je Netz (nur vom Tunnel-Faden benutzt). */
 	private static final Map<String, Boolean> ORT = new HashMap<>();
+	/** Seit wann ORT "ausser Haus" sagt: nach ORT_NEIN_MS neu fragen (Namensdienst beim Verbinden noch nicht bereit). */
+	private static final Map<String, Long> ORT_NEIN = new HashMap<>();
+	private static final long ORT_NEIN_MS = 2 * 60 * 1000L;
 
 	private Vpn() {}
 
@@ -216,7 +224,7 @@ public final class Vpn {
 
 	/**
 	 * Im Hausnetz: Der Namensdienst eines WLANs (oder Kabels) kennt den TXT-Eintrag
-	 * "location." = "Rosenweg GBT" - den gibt es nur im Haus, oeffentlich nicht.
+	 * "location." oder "location.rosenweg4303.ch" = "Rosenweg GBT" - den gibt es nur im Haus.
 	 * Mobilfunk zaehlt nie. Gefragt wird am Tunnel und an "Privates DNS" vorbei direkt der
 	 * Namensdienst, den das Netz selbst nennt. Antwortet er gar nicht, entscheidet die Adresse
 	 * (100.64.0.0/16) - sonst bauten bei einem Ausfall des Namensdienstes alle Telefone im Haus
@@ -237,15 +245,20 @@ public final class Vpn {
 			String merk = n + "|" + lp.getLinkAddresses() + "|" + lp.getDnsServers();
 			da.add(merk);
 			Boolean b = ORT.get(merk);
+			Long nein = ORT_NEIN.get(merk);
+			if (Boolean.FALSE.equals(b) && nein != null && System.currentTimeMillis() - nein > ORT_NEIN_MS) b = null;
 			if (b == null) {
 				b = ort(n, lp);
-				if (b != null) ORT.put(merk, b);
-				else b = hausadresse(lp);
+				if (b != null) {
+					ORT.put(merk, b);
+					if (b) ORT_NEIN.remove(merk); else ORT_NEIN.put(merk, System.currentTimeMillis());
+				} else b = hausadresse(lp);
 				Log.i(TAG, "Netz " + n + ": " + (b ? "im Haus" : "ausser Haus"));
 			}
 			if (b) haus = true;
 		}
 		ORT.keySet().retainAll(da);
+		ORT_NEIN.keySet().retainAll(da);
 		return haus;
 	}
 
@@ -259,19 +272,27 @@ public final class Vpn {
 		return false;
 	}
 
-	/** true/false: der Namensdienst des Netzes hat geantwortet; null: keiner hat geantwortet. */
+	/**
+	 * true: ein Namensdienst des Netzes kennt einen der ORT_NAMEN; false: geantwortet, aber ohne
+	 * Eintrag; null: keiner hat geantwortet. Eine leere Antwort entscheidet nicht allein - nennt das
+	 * Netz zuerst einen oeffentlichen Namensdienst (kennt den Eintrag nie), fragt es die naechsten.
+	 */
 	private static Boolean ort(Network n, LinkProperties lp) {
 		if (Build.VERSION.SDK_INT < 22) return null;   // Network.bindSocket(DatagramSocket)
+		boolean geantwortet = false;
 		int versuche = 0;
 		for (InetAddress dns : lp.getDnsServers()) {
-			if (versuche++ >= 2) break;
-			try {
-				return txt(n, dns, ORT_NAME).startsWith(ORT_TEXT);
-			} catch (Exception e) {
-				// naechster Namensdienst
+			if (versuche++ >= 3) break;
+			for (String name : ORT_NAMEN) {
+				try {
+					if (txt(n, dns, name).startsWith(ORT_TEXT)) return true;
+					geantwortet = true;
+				} catch (Exception e) {
+					break;   // dieser Namensdienst antwortet nicht: den naechsten fragen
+				}
 			}
 		}
-		return null;
+		return geantwortet ? Boolean.FALSE : null;
 	}
 
 	/** TXT-Eintrag ueber genau dieses Netz erfragen; "" wenn es keinen gibt. Wirft, wenn keine Antwort kommt. */
