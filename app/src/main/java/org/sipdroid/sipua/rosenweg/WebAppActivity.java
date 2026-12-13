@@ -35,23 +35,27 @@ public class WebAppActivity extends Activity {
 	public static final String EXTRA_URL = "url";
 	public static final String EXTRA_TITEL = "titel";
 	public static final String EXTRA_ANMELDEN = "anmelden";
+	/** Oberfläche des Rosenweg-Access-Points, an dem das Telefon hängt (siehe Spezialrouter). */
+	public static final String EXTRA_ROUTER = "router";
 	private static final String TAG = "RosenwegWeb";
 
 	private WebView web;
 	private boolean anmelden;
+	private boolean router;
 
 	@SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
 	@Override
 	protected void onCreate(Bundle b) {
 		super.onCreate(b);
 		anmelden = getIntent().getBooleanExtra(EXTRA_ANMELDEN, false);
+		router = !anmelden && getIntent().getBooleanExtra(EXTRA_ROUTER, false);
 		String url = anmelden ? Anlage.prefs(this).getString(Anlage.PREF_API, Anlage.API_STANDARD) + "/telefon"
-				: getIntent().getStringExtra(EXTRA_URL);
-		if (url == null || !erlaubt(Uri.parse(url))) {
+				: router ? Spezialrouter.URL : getIntent().getStringExtra(EXTRA_URL);
+		if (url == null || !darf(Uri.parse(url)) || (router && !Spezialrouter.verbunden(this))) {
 			finish();
 			return;
 		}
-		setTitle(anmelden ? "Anmelden" : getIntent().getStringExtra(EXTRA_TITEL));
+		setTitle(anmelden ? "Anmelden" : router ? Spezialrouter.TITEL : getIntent().getStringExtra(EXTRA_TITEL));
 		web = new WebView(this);
 		WebSettings s = web.getSettings();
 		s.setJavaScriptEnabled(true);
@@ -61,16 +65,28 @@ public class WebAppActivity extends Activity {
 		s.setAllowContentAccess(false);
 		s.setMediaPlaybackRequiresUserGesture(false);
 		CookieManager.getInstance().setAcceptCookie(true);
-		CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+		CookieManager.getInstance().setAcceptThirdPartyCookies(web, !router);
 		web.setWebChromeClient(new WebChromeClient());
 		web.setWebViewClient(new WebViewClient() {
 			@Override
 			public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
 				Uri u = r.getUrl();
-				if (erlaubt(u)) return false;
+				if (darf(u)) return false;
 				// Im Kiosk darf kein Link ins offene Internet fuehren.
-				Toast.makeText(WebAppActivity.this, "Nur Rosenweg-Seiten", Toast.LENGTH_SHORT).show();
+				Toast.makeText(WebAppActivity.this, router ? "Nur die Seiten des Routers" : "Nur Rosenweg-Seiten", Toast.LENGTH_SHORT).show();
 				return true;
+			}
+
+			/**
+			 * Der Access Point hat ein selbst ausgestelltes Zertifikat. Angenommen wird es nur im
+			 * Router-Fenster, nur fuer dessen Namen und nur, solange das Telefon an einem solchen
+			 * Router haengt. Ueberall sonst bleibt ein Zertifikatsfehler ein Abbruch.
+			 */
+			@Override
+			public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler h, android.net.http.SslError e) {
+				Uri u = e == null || e.getUrl() == null ? null : Uri.parse(e.getUrl());
+				if (router && routerSeite(u) && Spezialrouter.verbunden(WebAppActivity.this)) h.proceed();
+				else h.cancel();
 			}
 		});
 		if (anmelden) web.addJavascriptInterface(new Bruecke(), "RosenwegTelefon");
@@ -103,6 +119,21 @@ public class WebAppActivity extends Activity {
 		if (u == null || !"https".equals(u.getScheme()) || u.getHost() == null) return false;
 		String h = u.getHost().toLowerCase();
 		return h.equals("rosenweg4303.ch") || h.endsWith(".rosenweg4303.ch");
+	}
+
+	/** Nur https und nur der Name des Access Points. */
+	static boolean routerSeite(Uri u) {
+		return u != null && "https".equals(u.getScheme()) && Spezialrouter.HOST.equalsIgnoreCase(u.getHost());
+	}
+
+	/** Was dieses Fenster laden darf: im Router-Fenster nur den Router, sonst nur Rosenweg-Seiten. */
+	private boolean darf(Uri u) {
+		return router ? routerSeite(u) : erlaubt(u);
+	}
+
+	static Intent routerOeffnen(android.content.Context c) {
+		return new Intent(c, WebAppActivity.class).putExtra(EXTRA_ROUTER, true)
+				.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
 	}
 
 	@SuppressWarnings("deprecation")

@@ -205,6 +205,16 @@ public class RosenwegActivity extends Activity {
 			g.addView(appKachel(name, symbol, aktion), p);
 			n++;
 		}
+		// Am Rosenweg-Access-Point ausser Haus: seine Oberflaeche als Web-App (Stefan 13.12.2026)
+		if (Spezialrouter.verbunden(this)) {
+			android.widget.GridLayout.LayoutParams p = new android.widget.GridLayout.LayoutParams(
+					android.widget.GridLayout.spec(n / 3), android.widget.GridLayout.spec(n % 3, 1f));
+			p.width = 0;
+			p.setMargins(dp(4), dp(4), dp(4), dp(4));
+			g.addView(appKachel(Spezialrouter.TITEL, getResources().getDrawable(R.drawable.web_symbol_webseite, getTheme()),
+					() -> startActivity(WebAppActivity.routerOeffnen(this))), p);
+			n++;
+		}
 		if (n > 0) return g;
 		TextView leer = text("Für dein Konto sind auf diesem Telefon keine Apps freigegeben.", 15, f.hell, false);
 		leer.setPadding(dp(4), 0, 0, 0);
