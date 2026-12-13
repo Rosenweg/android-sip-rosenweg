@@ -288,16 +288,8 @@ public class RosenwegActivity extends Activity {
 			inhalt.addView(zeile("⚙", "SIP-Einstellungen", "nur ohne Device Owner (Entwicklung)",
 					() -> startActivity(new Intent(this, Settings.class))), mitAbstand(8));
 		}
-		// Info mit den Urheberangaben — nach ADDITIONAL_TERMS.txt (Sipdroid) muss
-		// dieser Text unveraendert erreichbar bleiben.
-		// Der Sipdroid-Text bleibt unveraendert vorne (ADDITIONAL_TERMS.txt: Ergaenzungen
-		// nur am Ende), der Rosenweg-Teil kommt danach.
-		inhalt.addView(zeile("ℹ", "Über Rosenweg Gerät", "Version, Lizenz und Quellcode", () -> new AlertDialog.Builder(this)
-				.setTitle("Über Rosenweg Gerät")
-				.setMessage(getString(R.string.about).replace("\\n", "\n") + ROSENWEG_INFO)
-				.setIcon(R.drawable.icon)
-				.setCancelable(true)
-				.show()), mitAbstand(8));
+		inhalt.addView(zeile("ℹ", "Über Rosenweg Gerät", "Version " + version() + " · Hilfe, Herkunft und Lizenz",
+				this::ueber), mitAbstand(8));
 
 		// Abmelden: unten fest, gross und rot
 		if (angemeldet) {
@@ -323,12 +315,58 @@ public class RosenwegActivity extends Activity {
 		return l;
 	}
 
+	/** Versionsname aus dem Paket (build.gradle), z. B. 1.4-rosenweg.96. */
+	private String version() {
+		try {
+			return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+		} catch (Exception e) {
+			return "?";
+		}
+	}
+
+	/**
+	 * Über Rosenweg Gerät: was die App heute tut, dieses Telefon, Hilfe. Der Info-Text von
+	 * Sipdroid mit den Urheberangaben bleibt unveraendert und erreichbar ("Herkunft und Lizenz",
+	 * ADDITIONAL_TERMS.txt: Ergaenzungen nur am Ende, ebenso im Menue der SIP-Einstellungen).
+	 */
+	private void ueber() {
+		String nst = Anlage.nebenstelle(this);
+		String text = "Das Programm der geteilten Telefone im Rosenweg.\n\n"
+				+ "• Anmelden mit Rosenweg-Karte, QR-Code oder Rosenweg-Konto; eigene PIN als Sperre\n"
+				+ "• Deine Apps aus dem Rosenweg-Katalog, mit deinen Zugängen\n"
+				+ "• Telefonieren über die Rosenweg-Anlage, Telefonbuch der Siedlung\n"
+				+ "• Beim Abmelden werden deine Daten gelöscht, erst wenn alles hochgeladen ist\n"
+				+ "• WLAN, „Telefon suchen“ und Wartung durch die Technik\n\n"
+				+ "Dieses Telefon\n"
+				+ (nst.isEmpty() ? "" : "Nebenstelle " + nst + " · ")
+				+ android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+				+ " · Android " + android.os.Build.VERSION.RELEASE + "\n\n"
+				+ "Hilfe: Technik des Rosenwegs, rosenweg4303.ch/apps.html\n"
+				+ "Freie Software (GPL 3): github.com/Rosenweg/android-sip-rosenweg";
+		new AlertDialog.Builder(this)
+				.setTitle("Rosenweg Gerät " + version())
+				.setIcon(R.mipmap.ic_launcher)
+				.setMessage(text)
+				.setPositiveButton("Schliessen", null)
+				.setNeutralButton("Herkunft und Lizenz", (d, w) -> herkunft())
+				.show();
+	}
+
+	/** Info-Text von Sipdroid/Android SIP, unveraendert; die Rosenweg-Angaben stehen am Ende. */
+	private void herkunft() {
+		new AlertDialog.Builder(this)
+				.setTitle("Herkunft und Lizenz")
+				.setMessage(getString(R.string.about).replace("\\n", "\n").replace("${VERSION}", version())
+						+ ROSENWEG_INFO)
+				.setIcon(R.drawable.icon)
+				.setPositiveButton("Schliessen", null)
+				.show();
+	}
+
 	private static final String ROSENWEG_INFO = "\n\n────────────\n"
-			+ "Rosenweg Gerät\n"
-			+ "Anpassung von Android SIP / Sipdroid für die geteilten Telefone der Rosenweg-Siedlung: "
-			+ "Anmeldung mit QR-Code oder NFC-Karte, Telefonie über die Rosenweg-Anlage, "
-			+ "persönliche PIN, App-Katalog und Einstellungen pro Person.\n"
-			+ "Quellcode: github.com/Rosenweg · Übersicht: rosenweg4303.ch/apps.html";
+			+ "Rosenweg Gerät beruht auf Android SIP (github.com/hell3lazer/Android-SIP), "
+			+ "einer modernisierten Fassung von Sipdroid. Herzlichen Dank an die Entwickler.\n"
+			+ "Quellcode der Rosenweg-Fassung: github.com/Rosenweg/android-sip-rosenweg";
 
 	/**
 	 * Persoenliche PIN: liegt verschluesselt auf der Anlage und sperrt jedes
