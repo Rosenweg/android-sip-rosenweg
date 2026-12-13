@@ -461,31 +461,46 @@ public class RosenwegActivity extends Activity {
 	}
 
 	private void abmelden() {
-		// Abmelden erst, wenn alles hochgeladen ist (Stefan 24.11.2026)
+		abmeldenFragen(this, null);
+	}
+
+	/**
+	 * Abmelden erst, wenn alles hochgeladen ist (Stefan 24.11.2026), dann nachfragen und
+	 * AbmeldenActivity (zuerst die Anlage, dann loeschen). Auch fuer das App-Symbol "Abmelden"
+	 * (AbmeldenSymbol). ende laeuft, wenn kein Dialog mehr offen ist (null = nichts).
+	 */
+	static void abmeldenFragen(Activity a, Runnable ende) {
 		new Thread(() -> {
-			java.util.Map<String, Integer> offen = Nachlauf.alleOffen(this);
-			runOnUiThread(() -> {
+			java.util.Map<String, Integer> offen = Nachlauf.alleOffen(a);
+			a.runOnUiThread(() -> {
+				if (a.isFinishing()) return;
 				if (offen.isEmpty()) {
-					abmeldenBestaetigen();
+					abmeldenBestaetigen(a, ende);
 					return;
 				}
-				for (String p : offen.keySet()) new Thread(() -> Nachlauf.anstossen(this, p)).start();
-				new AlertDialog.Builder(this)
+				for (String p : offen.keySet()) new Thread(() -> Nachlauf.anstossen(a, p)).start();
+				boolean[] weiter = {false};
+				new AlertDialog.Builder(a)
 						.setTitle("Noch nicht alles hochgeladen")
-						.setMessage(Nachlauf.beschreibung(this, offen) + ".\n\nDas Hochladen läuft. "
+						.setMessage(Nachlauf.beschreibung(a, offen) + ".\n\nDas Hochladen läuft. "
 								+ "Abmelden geht, sobald alles in der Nextcloud ist — nichts soll verloren gehen.")
-						.setPositiveButton("Nochmal prüfen", (d, w) -> abmelden())
+						.setPositiveButton("Nochmal prüfen", (d, w) -> {
+							weiter[0] = true;
+							abmeldenFragen(a, ende);
+						})
 						.setNegativeButton("Schliessen", null)
+						.setOnDismissListener(d -> { if (!weiter[0] && ende != null) ende.run(); })
 						.show();
 			});
 		}).start();
 	}
 
-	private void abmeldenBestaetigen() {
-		new AlertDialog.Builder(this)
+	private static void abmeldenBestaetigen(Activity a, Runnable ende) {
+		new AlertDialog.Builder(a)
 				.setMessage("Abmelden? Persönliche Daten in den Apps werden gelöscht.")
-				.setPositiveButton("Abmelden", (d, w) -> AbmeldenActivity.starten(this))
+				.setPositiveButton("Abmelden", (d, w) -> AbmeldenActivity.starten(a))
 				.setNegativeButton("Abbrechen", null)
+				.setOnDismissListener(d -> { if (ende != null) ende.run(); })
 				.show();
 	}
 }

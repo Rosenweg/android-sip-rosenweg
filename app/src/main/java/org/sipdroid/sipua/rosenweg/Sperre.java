@@ -414,6 +414,7 @@ public final class Sperre {
 		// Gleich zu Beginn Statusleiste aus und Sperrbildschirm als HOME (13.12.2026, 2104): das Aufraeumen
 		// unten (Katalog.sperren wartet auf Loesch-Bestaetigungen) dauert, bis dahin war das Telefon offen.
 		sperrenFrueh(c);
+		AbmeldenSymbol.setzen(c, false);   // App-Symbol "Abmelden" weg
 		Bildschirmsperre.entfernen(c);   // persoenliche PIN weg, bevor jemand anderes kommt
 		Bildschirmsperre.vorbereiten(c); // ohne Sperre ist ein neuer Schluessel sofort aktiv
 		Anlage.merke(c, false, null);

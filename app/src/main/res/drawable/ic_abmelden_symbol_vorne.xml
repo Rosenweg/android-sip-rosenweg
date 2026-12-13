@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-Symbol "Abmelden" (Vordergrund, adaptiv 108 dp): weisses Material-Symbol "logout" in der sicheren Mitte -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_abmelden_24"
+    android:inset="30dp" />

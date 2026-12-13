@@ -54,6 +54,7 @@ public class AnmeldeDienst extends Service {
 	public int onStartCommand(Intent intent, int flags, int startId) {
 		zeigeBenachrichtigung();
 		Wache.starten(this);
+		AbmeldenSymbol.setzen(this, true);   // App-Symbol "Abmelden", solange jemand angemeldet ist
 		if (intent != null && AKTION_ABMELDEN.equals(intent.getAction())) {
 			// Erst die Anlage, dann loeschen: das zeigt und erledigt AbmeldenActivity
 			try {

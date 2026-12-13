@@ -61,6 +61,21 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault" />
         <!-- WLAN ausser Haus am Sperrbildschirm: eigene Liste und Fenster fuer Anmeldeseiten -->
+        <!-- App-Symbol "Abmelden" (geteilte Telefone): nur solange jemand angemeldet ist, Sperre schaltet es -->
+        <activity android:name=".rosenweg.AbmeldenSymbol" android:label="Abmelden"
+            android:icon="@mipmap/ic_abmelden_symbol"
+            android:roundIcon="@mipmap/ic_abmelden_symbol"
+            android:enabled="false"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="ch.rosenweg4303.telefon.abmelden"
+            android:theme="@style/RosenwegDurchsichtig">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- Abmelden von Hand: zuerst die Telefonanlage, erst dann loeschen; auch ueber dem Sperrbildschirm -->
         <activity android:name=".rosenweg.AbmeldenActivity" android:label="Abmelden"
             android:exported="false"
