@@ -1,17 +1,21 @@
 apply plugin: 'com.android.application'
 
 android {
-    compileSdkVersion 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         // Eigener Paketname: Pflicht nach ADDITIONAL_TERMS.txt (Sipdroid) und
         // damit die Variante neben dem Original installierbar ist.
         applicationId "ch.rosenweg4303.telefon"
         // 21: natives Multidex (zxing sprengt sonst die 64K-Grenze), Device-Owner-APIs
-        minSdkVersion 21
-        targetSdkVersion 35
-        versionCode 262
-        versionName "1.4-rosenweg.96"
+        minSdk 21
+        targetSdk 35
+        versionCode 263
+        versionName "1.4-rosenweg.97"
     }
 
     signingConfigs {
@@ -39,13 +43,13 @@ android {
         release {
             signingConfig signingConfigs.release
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
 
             ndk.abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
         }
     }
 
-    lintOptions {
+    lint {
         checkReleaseBuilds false
         abortOnError false
     }
@@ -60,6 +64,12 @@ android {
     // WireGuard-Tunnelbibliothek (rosenweg/Vpn) nutzt java.util.Optional und java.time
     compileOptions {
         coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_25
+        targetCompatibility JavaVersion.VERSION_25
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     dependencies {
@@ -74,11 +84,11 @@ android {
         implementation 'com.google.zxing:core:3.5.3'
         // Aussehen, Texte und Kartenleser des Sperrbildschirms, gemeinsam mit dem Anmeldeschirm der
         // Rosenweg-Apps (commons-rosenweg, Modul anmeldeschirm; lokal: publishToMavenLocal)
-        implementation 'ch.rosenweg4303:anmeldeschirm:0.2.1'
+        implementation 'ch.rosenweg4303:anmeldeschirm:0.3.0'
         implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
         // VPN ins Haus fuer geteilte Telefone ausser Haus (VpnService + wireguard-go), Apache-2.0
         implementation 'com.wireguard.android:tunnel:1.0.20230321'
-        coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+        coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
         // Unit-Tests (./gradlew testDebugUnitTest), nur reine Java-Logik ohne Geraet
         testImplementation 'junit:junit:4.13.2'
     }

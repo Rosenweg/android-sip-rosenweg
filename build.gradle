@@ -5,7 +5,10 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.2.0'
+        classpath 'com.android.tools.build:gradle:9.5.3'
+        // AGP 9 richtet sein eingebautes Kotlin-Plugin auch ohne Kotlin-Code ein; das kennt JVM-Target 25
+        // nicht. Mit KGP 2.5.0 auf dem Klassenpfad gilt dessen Fassung.
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0'
     }
 }
 

@@ -30,6 +30,9 @@
 #if !defined(_SPANDSP_SATURATED_H_)
 #define _SPANDSP_SATURATED_H_
 
+/* Rosenweg: lrintf/lrint brauchen math.h (NDK 28: undeklariert ist ein Fehler) */
+#include <math.h>
+
 /*! \page saturated_page Saturated arithmetic
 
 \section saturated_page_sec_1 What does it do?

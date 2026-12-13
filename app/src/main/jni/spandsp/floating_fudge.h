@@ -31,6 +31,49 @@
 #if !defined(_FLOATING_FUDGE_H_)
 #define _FLOATING_FUDGE_H_
 
+/* Rosenweg: Android (bionic) hat alle float-Varianten. Ohne math.h riefen die Ersatzfunktionen
+   unten sin() usw. undeklariert auf, ab NDK 28 (AGP 9.5) ein Fehler. */
+#include <math.h>
+#if !defined(HAVE_ACOSF)
+#define HAVE_ACOSF 1
+#endif
+#if !defined(HAVE_ASINF)
+#define HAVE_ASINF 1
+#endif
+#if !defined(HAVE_ATAN2F)
+#define HAVE_ATAN2F 1
+#endif
+#if !defined(HAVE_ATANF)
+#define HAVE_ATANF 1
+#endif
+#if !defined(HAVE_CEILF)
+#define HAVE_CEILF 1
+#endif
+#if !defined(HAVE_COSF)
+#define HAVE_COSF 1
+#endif
+#if !defined(HAVE_EXPF)
+#define HAVE_EXPF 1
+#endif
+#if !defined(HAVE_FLOORF)
+#define HAVE_FLOORF 1
+#endif
+#if !defined(HAVE_LOG10F)
+#define HAVE_LOG10F 1
+#endif
+#if !defined(HAVE_LOGF)
+#define HAVE_LOGF 1
+#endif
+#if !defined(HAVE_POWF)
+#define HAVE_POWF 1
+#endif
+#if !defined(HAVE_SINF)
+#define HAVE_SINF 1
+#endif
+#if !defined(HAVE_TANF)
+#define HAVE_TANF 1
+#endif
+
 #if defined(__cplusplus)
 extern "C"
 {
