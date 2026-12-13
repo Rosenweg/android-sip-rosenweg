@@ -94,6 +94,7 @@ public class AbmeldenActivity extends Activity {
 				if (fehler == null) {
 					fertig = true;
 					AnmeldeOberflaeche.schrittStand(zeile, AnmeldeOberflaeche.OK, null);
+					WlanPerson.voruebergehendBehalten(app);
 					hinweis.setText("Abgemeldet. Das Telefon räumt jetzt auf.");
 					AnmeldeDienst.nachAbmeldung(app);
 					finish();
@@ -144,6 +145,9 @@ public class AbmeldenActivity extends Activity {
 
 	private void abbrechen() {
 		Log.i(TAG, "Abmelden abgebrochen, bleibt angemeldet");
+		// Fuer das Abmelden gewaehltes WLAN wieder weg (Schirm ist ohne PIN erreichbar)
+		final Context app = getApplicationContext();
+		new Thread(() -> WlanPerson.voruebergehendEntfernen(app), "WlanZurueck").start();
 		finish();
 	}
 
