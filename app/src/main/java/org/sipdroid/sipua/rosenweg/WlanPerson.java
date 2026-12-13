@@ -33,6 +33,8 @@ final class WlanPerson {
 	private static final String AUSSTEHEND = "ausstehend";
 	/** Namen der WLANs der angemeldeten Person auf diesem Telefon (JSON-Liste). */
 	private static final String PERSON = "person";
+	/** Beim Abmelden voruebergehend eingetragen (weg beim Abbrechen, sonst mit [aufraeumen]). */
+	private static final String ABMELDEN = "abmelden";
 
 	static final String WPA = "wpa", OFFEN = "offen";
 
@@ -213,9 +215,43 @@ final class WlanPerson {
 	 * Beim Abmelden eingetragen (Anlage nicht erreichbar): wie ein WLAN der Person behandeln, damit
 	 * [aufraeumen] es nach der Abmeldung wieder entfernt. Der Anlage wird es nicht gemeldet.
 	 */
-	static void voruebergehend(Context c, String ssid) {
+	static synchronized void voruebergehend(Context c, String ssid) {
 		personDazu(c, ssid);
+		List<String> l = liste(c, ABMELDEN);
+		if (!l.contains(ssid)) l.add(ssid);
+		prefs(c).edit().putString(ABMELDEN, new JSONArray(l).toString()).apply();
 		Log.i(TAG, "WLAN fuer die Abmeldung voruebergehend eingetragen");
+	}
+
+	/**
+	 * Abmelden abgebrochen: die dafuer eingetragenen WLANs wieder vom Telefon nehmen. Der Schirm
+	 * steht ohne PIN ueber dem Sperrbildschirm; so bleibt kein fremdes Netz zurueck.
+	 */
+	static synchronized void voruebergehendEntfernen(Context c) {
+		List<String> weg = liste(c, ABMELDEN);
+		if (weg.isEmpty()) return;
+		List<String> p = person(c);
+		for (String ssid : weg) {
+			vergessen(c, ssid);
+			p.remove(ssid);
+		}
+		prefs(c).edit().putString(PERSON, new JSONArray(p).toString()).remove(ABMELDEN).apply();
+		Log.i(TAG, weg.size() + " WLAN(s) vom abgebrochenen Abmelden entfernt");
+	}
+
+	/** Abmelden bestaetigt: die WLANs bleiben bis [aufraeumen] (wie die der Person). */
+	static synchronized void voruebergehendBehalten(Context c) {
+		prefs(c).edit().remove(ABMELDEN).apply();
+	}
+
+	private static synchronized List<String> liste(Context c, String schluessel) {
+		List<String> l = new java.util.ArrayList<>();
+		try {
+			JSONArray a = new JSONArray(prefs(c).getString(schluessel, "[]"));
+			for (int i = 0; i < a.length(); i++) l.add(a.getString(i));
+		} catch (Exception ignored) {
+		}
+		return l;
 	}
 
 	// ─── Anmelden und Abmelden ──────────────────────────────────────────────
