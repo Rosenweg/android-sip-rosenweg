@@ -76,8 +76,9 @@ public class Nachlauf extends Service {
 
 	private static Bundle rufen(Context c, String paket, String methode, int sekunden) {
 		try {
-			return FRAGEN.submit(() -> c.getContentResolver().call(
-					Uri.parse("content://" + paket + ".rosenweg.hochladen"), methode, null, null))
+			// unstabil: haengt der Aufruf noch, wenn Geraet die Daten der App loescht, ueberlebt Geraet
+			return FRAGEN.submit(() -> ProviderRuf.rufen(c,
+					Uri.parse("content://" + paket + ".rosenweg.hochladen"), methode))
 					.get(sekunden, TimeUnit.SECONDS);
 		} catch (Exception e) {   // App ohne Provider (keine Cloud-Bibliothek) oder ausgeblendet
 			return null;

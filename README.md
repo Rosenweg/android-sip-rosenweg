@@ -24,6 +24,9 @@ Rosenweg Gerät ist der Device Owner der geteilten Smartphones im Rosenweg. Es s
 Was die App kann:
 
 - **Anmelden und Abmelden:** Sperrbildschirm mit Anmeldung per NFC-Karte (UniFi Access), QR-Code oder Rosenweg-Konto; persönliche PIN als Bildschirmsperre.
+- **Abmelden-Benachrichtigung:** Solange jemand angemeldet ist, steht zuoberst eine eigene, rote Dauerbenachrichtigung „Angemeldet: Name“ mit Knopf „Abmelden“ (Kanal „Abmelden“, ohne Ton). Sie steht auch auf dem Android-Sperrbildschirm, und dort geht Abmelden ohne PIN. Andere Benachrichtigungen zeigt der Sperrbildschirm nur ohne Inhalt.
+- **Neustart aus der Ferne:** /smartphones „Neu starten“ legt auf der Anlage einen Auftrag an (gilt 30 Minuten) und weckt das Telefon mit einem Anruf von 2098. Rosenweg Gerät startet dann selbst neu (Device Owner, ab Android 7). Läuft ein Gespräch, versucht es das Telefon beim nächsten Status wieder. Gedacht für Android 9, wo nach einem Neustart adb nur per USB geht. Jede Anfrage meldet dazu die Android-Version (`X-Rosenweg-Android`).
+- **Altes Browserfenster:** Ist das System-WebView älter als Chrome 80 (Android 9 ab Werk: Chrome 74), zeigt „Mit Rosenweg-Konto anmelden“ einen Hinweis auf Karte oder QR-Code statt einer leeren Seite. Die Anmeldemaske von Authentik braucht Chrome 80 oder neuer. Chrome aktualisiert Technik im Play Store.
 - **Sauber abmelden:** Daten persönlicher Apps und Web-Sitzungen werden gelöscht – erst, wenn alle Apps ihre Dateien hochgeladen haben.
 - **App-Katalog:** installiert die freigegebenen Apps still von der Telefonanlage, blendet sie ohne Anmeldung aus, entfernt verschwundene; andere Installationen sind gesperrt.
 - **Zugänge für die Apps:** Nextcloud, persönliche Telefonnummer, Messenger, Einstellungen und Startseite pro Person.
@@ -148,4 +151,4 @@ Für `apps.yml` braucht es kein GitHub-Secret (OIDC).
 
 Fork von [Android SIP](https://github.com/hell3lazer/Android-SIP), einer modernisierten Fassung von [Sipdroid](https://github.com/i-p-tel/sipdroid). Die Rosenweg-Anpassungen sind in `main` gemergt; `main` ist der Hauptzweig. Herzlichen Dank an die Sipdroid-Entwickler (Sipdroid Open Source Project, Hughes Systique, mjsip/Luca Veltri, Android Open Source Project) und an den Autor von Android SIP.
 
-Lizenz: GNU General Public License v3.0, siehe [LICENSE.TXT](LICENSE.TXT), mit den zusätzlichen Bedingungen von Sipdroid in [ADDITIONAL_TERMS.txt](ADDITIONAL_TERMS.txt). Der Info-Dialog mit den Sipdroid-Hinweisen bleibt deshalb unverändert; die Rosenweg-Angaben stehen an seinem Ende.
+Lizenz: GNU General Public License v3.0, siehe [LICENSE.TXT](LICENSE.TXT), mit den zusätzlichen Bedingungen von Sipdroid in [ADDITIONAL_TERMS.txt](ADDITIONAL_TERMS.txt). „Über Rosenweg Gerät“ zeigt zuerst, was die App heute tut, und Angaben zum Telefon; der Knopf „Herkunft und Lizenz“ öffnet den Info-Text mit den Sipdroid-Hinweisen. Dieser bleibt unverändert, die Rosenweg-Angaben stehen an seinem Ende.

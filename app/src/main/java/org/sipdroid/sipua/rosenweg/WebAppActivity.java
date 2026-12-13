@@ -81,6 +81,23 @@ public class WebAppActivity extends Activity {
 		web.loadUrl(url);
 	}
 
+	/**
+	 * Aelter als das kann die Anmeldung nicht: Authentik 2026.5 und die Rosenweg-Seiten nutzen
+	 * Optional Chaining (?.), das gibt es erst ab Chrome 80.
+	 */
+	static final int CHROME_MINDESTENS = 80;
+
+	/** Hauptversion des System-WebView (aus dessen User-Agent "Chrome/NN"), 0 wenn unbekannt. */
+	static int chromeVersion(android.content.Context c) {
+		try {
+			java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)")
+					.matcher(WebSettings.getDefaultUserAgent(c));
+			return m.find() ? Integer.parseInt(m.group(1)) : 0;
+		} catch (Exception e) {
+			return 0;   // kein WebView installiert/aktiv: nicht blockieren
+		}
+	}
+
 	/** Nur https und nur rosenweg4303.ch (inkl. authentik.rosenweg4303.ch). */
 	static boolean erlaubt(Uri u) {
 		if (u == null || !"https".equals(u.getScheme()) || u.getHost() == null) return false;
@@ -127,7 +144,10 @@ public class WebAppActivity extends Activity {
 						finish();
 						return;
 					}
-					Sperre.freigeben(this, r.optString("name", ""), r.optJSONArray("apps"));
+					// Nicht selbst freigeben: der Sperrbildschirm fuehrt die Einrichtung Schritt fuer Schritt
+					// aus und bleibt bis zum Ende im Kiosk (12.12.2026: 2104 war waehrend der Anmeldung schon
+					// bedienbar, weil hier sofort Statusleiste und Launcher freigegeben wurden).
+					SperrActivity.anmeldungUebernehmen(this);
 					setResult(RESULT_OK);
 					finish();
 				});

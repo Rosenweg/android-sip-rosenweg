@@ -2,6 +2,7 @@ package org.sipdroid.sipua.rosenweg;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.preference.PreferenceManager;
 import android.util.Base64;
 
@@ -194,6 +195,8 @@ public final class Anlage {
 		// adb-Updater der Anlage einmal zulassen (/smartphones "Updater zulassen", v237)
 		JSONObject dienst = s.optJSONObject("adb_dienst");
 		if (dienst != null) AdbSelbst.dienstErwarten(c, dienst.optString("fingerabdruck", ""), dienst.optLong("bis", 0));
+		// Neustart aus der Ferne (/smartphones "Neu starten", 13.12.2026)
+		if (s.has("neustart")) Neustart.ausFerne(c, s.optLong("neustart", 0));
 		Wlan.vielleicht(c, s.optBoolean("angemeldet", false));
 		return s;
 	}
@@ -421,6 +424,8 @@ public final class Anlage {
 					+ Base64.encodeToString(zugang.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
 			int boot = Neustart.bootZahl(c);
 			if (boot >= 0) v.setRequestProperty("X-Rosenweg-Boot", String.valueOf(boot));
+			// Android-Version: /smartphones zeigt bei Android 9/10 "Port 5555 nur per USB"
+			v.setRequestProperty("X-Rosenweg-Android", String.valueOf(Build.VERSION.SDK_INT));
 			if (koerper != null) {
 				v.setDoOutput(true);
 				v.setFixedLengthStreamingMode(koerper.length);
@@ -524,6 +529,8 @@ public final class Anlage {
 			// Boot-Zaehler: meldet das Geraet einen neuen Boot, beendet die Anlage die Sitzung selbst
 			int boot = Neustart.bootZahl(c);
 			if (boot >= 0) v.setRequestProperty("X-Rosenweg-Boot", String.valueOf(boot));
+			// Android-Version: /smartphones zeigt bei Android 9/10 "Port 5555 nur per USB"
+			v.setRequestProperty("X-Rosenweg-Android", String.valueOf(Build.VERSION.SDK_INT));
 			if ("POST".equals(methode) || "PUT".equals(methode)) {
 				v.setDoOutput(true);
 				v.setRequestProperty("Content-Type", "application/json");

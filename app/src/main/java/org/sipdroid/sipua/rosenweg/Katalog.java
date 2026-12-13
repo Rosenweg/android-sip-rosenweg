@@ -505,7 +505,7 @@ public final class Katalog {
 			for (int i = 0; provider && i < 20 && !ok; i++) {
 				try { Thread.sleep(500); } catch (InterruptedException ignored) { }
 				try {
-					Bundle r = app.getContentResolver().call(uri, "gewischt", null, null);
+					Bundle r = ProviderRuf.rufen(app, uri, "gewischt");   // unstabil, siehe ProviderRuf
 					ok = r != null && bestaetigt(r.getBoolean("ok", false), r.getLong("zeit", 0), start);
 				} catch (Exception ignored) {
 					// Provider noch nicht bereit oder App alt: weiter warten, dann komplett loeschen

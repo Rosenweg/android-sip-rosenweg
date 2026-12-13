@@ -392,12 +392,14 @@ public final class Sperre {
 
 	/**
 	 * Android-Sperrbildschirm (Keyguard, mit persoenlicher PIN): keine Kamera, keine
-	 * Benachrichtigungen, keine Verknuepfungen - sonst waere dort nach einem Neustart, bevor
-	 * die PIN weg ist, etwas bedienbar (Stefan 27.11.2026).
+	 * Verknuepfungen - sonst waere dort nach einem Neustart, bevor die PIN weg ist, etwas
+	 * bedienbar (Stefan 27.11.2026). Benachrichtigungen nur ohne Inhalt ("Inhalt ausgeblendet"),
+	 * ausser der eigenen Abmelden-Meldung (AnmeldeDienst, VISIBILITY_PUBLIC): sie steht dort voll,
+	 * mit Knopf "Abmelden" ohne PIN (Stefan 12.12.2026; vorher gar keine Benachrichtigungen).
 	 */
 	static void keyguardRegeln(DevicePolicyManager d, ComponentName a) {
 		int aus = DevicePolicyManager.KEYGUARD_DISABLE_SECURE_CAMERA
-				| DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS;
+				| DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS;
 		if (Build.VERSION.SDK_INT >= 34) aus |= DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL;
 		try {
 			if (d.getKeyguardDisabledFeatures(a) != aus) d.setKeyguardDisabledFeatures(a, aus);
@@ -409,6 +411,9 @@ public final class Sperre {
 	/** Niemand angemeldet: Sperrbildschirm als HOME, Lock-Task, Statusleiste aus. */
 	public static void sperren(Context c) {
 		abmeldungVormerken(c, false);    // SperrActivity prueft danach jeden Schritt (Einrichtungsbildschirm)
+		// Gleich zu Beginn Statusleiste aus und Sperrbildschirm als HOME (13.12.2026, 2104): das Aufraeumen
+		// unten (Katalog.sperren wartet auf Loesch-Bestaetigungen) dauert, bis dahin war das Telefon offen.
+		sperrenFrueh(c);
 		Bildschirmsperre.entfernen(c);   // persoenliche PIN weg, bevor jemand anderes kommt
 		Bildschirmsperre.vorbereiten(c); // ohne Sperre ist ein neuer Schluessel sofort aktiv
 		Anlage.merke(c, false, null);
