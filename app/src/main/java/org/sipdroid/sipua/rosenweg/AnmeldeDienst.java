@@ -55,7 +55,12 @@ public class AnmeldeDienst extends Service {
 		zeigeBenachrichtigung();
 		Wache.starten(this);
 		if (intent != null && AKTION_ABMELDEN.equals(intent.getAction())) {
-			new Thread(this::abmelden).start();
+			// Erst die Anlage, dann loeschen: das zeigt und erledigt AbmeldenActivity
+			try {
+				AbmeldenActivity.starten(this);
+			} catch (Exception e) {
+				Log.w(TAG, "Abmelden-Bildschirm: " + e);
+			}
 			return START_STICKY;
 		}
 		if (!aktiv) {
@@ -113,17 +118,15 @@ public class AnmeldeDienst extends Service {
 		}
 	}
 
-	private void abmelden() {
-		try {
-			Anlage.abmelden(this);
-		} catch (Exception e) {
-			Log.w(TAG, "Abmelden an der Anlage fehlgeschlagen: " + e);
-			// Trotzdem lokal sperren: wer abmelden drueckt, will das Geraet zu haben.
-		}
-		Aufraeumen.gemeinsamenSpeicherLeeren(this);
-		// Abmelden per Knopf: kennt die Anlage die Sitzung danach noch, meldet der Sperrbildschirm nochmals ab
-		Sperre.abmeldungVormerken(this, true);
-		handler.post(() -> Sperre.sperren(this));
+	/**
+	 * Nach dem Abmelden von Hand, erst wenn die Anlage es bestaetigt hat (AbmeldenActivity):
+	 * gemeinsamen Speicher leeren und sperren. Der Sperrbildschirm prueft danach jeden Schritt.
+	 */
+	static void nachAbmeldung(Context c) {
+		Context app = c.getApplicationContext();
+		Aufraeumen.gemeinsamenSpeicherLeeren(app);
+		Sperre.abmeldungVormerken(app, true);
+		new Handler(Looper.getMainLooper()).post(() -> Sperre.sperren(app));
 	}
 
 	private void zeigeBenachrichtigung() {
@@ -140,9 +143,12 @@ public class AnmeldeDienst extends Service {
 			nm.createNotificationChannel(k);
 			nm.deleteNotificationChannel(KANAL_ALT);
 		}
-		Intent ab = new Intent(this, AnmeldeDienst.class).setAction(AKTION_ABMELDEN);
+		// Direkt den Abmelde-Bildschirm (zeigt sich ueber dem Android-Sperrbildschirm, showWhenLocked):
+		// ein Dienst duerfte ab Android 12 aus einer Benachrichtigung kein Fenster mehr oeffnen
+		Intent ab = new Intent(this, AbmeldenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+				| Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 		int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-		PendingIntent abPi = PendingIntent.getService(this, 1, ab, pf);
+		PendingIntent abPi = PendingIntent.getActivity(this, 1, ab, pf);
 
 		String name = Anlage.name(this);
 		Notification.Builder b = Build.VERSION.SDK_INT >= 26

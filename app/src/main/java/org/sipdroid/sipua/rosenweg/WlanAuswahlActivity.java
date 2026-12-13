@@ -48,9 +48,15 @@ import java.util.Map;
  * Verbindet als Geraeteverwalter (WlanPerson.eintragen). Das Netz gehoert noch niemandem; erst die
  * Anmeldung darueber macht es zum WLAN der Person (WlanPerson.nachAnmeldung). Verlangt das Netz
  * eine Anmeldeseite, oeffnet sich WlanPortalActivity.
+ *
+ * Auch beim Abmelden (AbmeldenActivity, [EXTRA_ABMELDEN]), wenn die Telefonanlage nicht erreichbar
+ * ist: dann noch angemeldet, und das Netz gilt nur voruebergehend (WlanPerson.voruebergehend: es
+ * geht weg, sobald die Abmeldung durch ist).
  */
 public class WlanAuswahlActivity extends Activity {
 	private static final String TAG = "RosenwegWlanAuswahl";
+	/** Aus dem Abmelden: auch angemeldet zeigen, Netz nur voruebergehend. */
+	static final String EXTRA_ABMELDEN = "beim_abmelden";
 	private static final long VERBINDEN_MS = 30_000, INTERNET_MS = 8_000, SUCHEN_MS = 15_000;
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -63,6 +69,7 @@ public class WlanAuswahlActivity extends Activity {
 	private String gewaehlt;
 	private String gewaehltSicherheit;
 	private volatile boolean verbindet, falschesPasswort, beendet;
+	private boolean beimAbmelden;
 	private boolean empfaengerAn, standortEingeschaltet;
 
 	private final BroadcastReceiver empfaenger = new BroadcastReceiver() {
@@ -82,6 +89,7 @@ public class WlanAuswahlActivity extends Activity {
 	protected void onCreate(Bundle b) {
 		super.onCreate(b);
 		if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
+		beimAbmelden = getIntent().getBooleanExtra(EXTRA_ABMELDEN, false);
 		wm = getApplicationContext().getSystemService(WifiManager.class);
 		setContentView(Raender.freihalten(baueOberflaeche()));
 	}
@@ -89,7 +97,7 @@ public class WlanAuswahlActivity extends Activity {
 	@Override
 	protected void onResume() {
 		super.onResume();
-		if (Anlage.angemeldet(this) || wm == null) {
+		if ((Anlage.angemeldet(this) && !beimAbmelden) || wm == null) {
 			finish();
 			return;
 		}
@@ -316,6 +324,8 @@ public class WlanAuswahlActivity extends Activity {
 								: "Verbinden ging nicht. Stimmt das Passwort?";
 						if (!gespeichert) WlanPerson.vergessen(app, ssid);
 						wm.reconnect();
+					} else if (!gespeichert && beimAbmelden) {
+						WlanPerson.voruebergehend(app, ssid);
 					} else if (!gespeichert) {
 						WlanPerson.ausstehendMerken(app, ssid, passwort, sicherheit, id);
 					}
@@ -419,7 +429,9 @@ public class WlanAuswahlActivity extends Activity {
 		titel.setText("WLAN wählen");
 		aussen.addView(titel, zeile(passt, dp(6)));
 		TextView hinweis = AnmeldeOberflaeche.text(this, 14, hell, false);
-		hinweis.setText("Ausser Haus braucht das Telefon ein WLAN. Danach wie gewohnt anmelden.");
+		hinweis.setText(beimAbmelden
+				? "Zum Abmelden braucht das Telefon eine Verbindung zur Telefonanlage. Das WLAN bleibt nur, bis die Abmeldung fertig ist."
+				: "Ausser Haus braucht das Telefon ein WLAN. Danach wie gewohnt anmelden.");
 		aussen.addView(hinweis, zeile(passt, dp(10)));
 		meldung = AnmeldeOberflaeche.text(this, 15, hell, false);
 		meldung.setVisibility(View.GONE);

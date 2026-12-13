@@ -209,6 +209,15 @@ final class WlanPerson {
 		prefs(c).edit().putString(PERSON, new JSONArray(l).toString()).apply();
 	}
 
+	/**
+	 * Beim Abmelden eingetragen (Anlage nicht erreichbar): wie ein WLAN der Person behandeln, damit
+	 * [aufraeumen] es nach der Abmeldung wieder entfernt. Der Anlage wird es nicht gemeldet.
+	 */
+	static void voruebergehend(Context c, String ssid) {
+		personDazu(c, ssid);
+		Log.i(TAG, "WLAN fuer die Abmeldung voruebergehend eingetragen");
+	}
+
 	// ─── Anmelden und Abmelden ──────────────────────────────────────────────
 
 	/**
