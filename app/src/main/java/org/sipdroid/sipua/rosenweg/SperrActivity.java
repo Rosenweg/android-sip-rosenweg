@@ -1353,8 +1353,18 @@ public class SperrActivity extends Activity {
 		Button konto = knopf(AnmeldeOberflaeche.KONTO_KNOPF, AnmeldeOberflaeche.KNOPF);
 		kontoKnopf = konto;
 		konto.setTextColor(Color.WHITE);
-		konto.setOnClickListener(v -> startActivity(new Intent(this, WebAppActivity.class)
-				.putExtra(WebAppActivity.EXTRA_ANMELDEN, true)));
+		konto.setOnClickListener(v -> {
+			// Altes Browserfenster (Android 9: Chrome 74) zeigt die Anmeldeseiten leer (13.12.2026)
+			int chrome = WebAppActivity.chromeVersion(this);
+			if (chrome > 0 && chrome < WebAppActivity.CHROME_MINDESTENS) {
+				Log.w(TAG, "Konto-Anmeldung: Browserfenster zu alt (Chrome " + chrome + ")");
+				zeige("Die Anmeldung mit dem Rosenweg-Konto geht auf diesem Telefon noch nicht: "
+						+ "sein Browser ist zu alt (Chrome " + chrome + "). Bitte mit der Karte oder "
+						+ "dem QR-Code anmelden. Die Technik kann Chrome im Play Store aktualisieren.", true);
+				return;
+			}
+			startActivity(new Intent(this, WebAppActivity.class).putExtra(WebAppActivity.EXTRA_ANMELDEN, true));
+		});
 		LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
 		kp.bottomMargin = dp(10);
 		l.addView(konto, kp);
