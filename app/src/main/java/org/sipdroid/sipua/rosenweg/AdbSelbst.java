@@ -363,6 +363,9 @@ public class AdbSelbst {
 		if (Settings.Secure.getInt(r, "user_setup_personalization_state", 10) != 10) {
 			cmd.append("settings put secure user_setup_personalization_state 10;am force-stop com.google.android.setupwizard;");
 		}
+		// Gerätename = Name der Nebenstelle (13.12.2026): ab Werk heissen alle Telefone gleich, auf dem
+		// Router und in UniFi war nicht zu sehen, welches welches ist.
+		cmd.append(Geraetename.befehl(Geraetename.ausAnlage(Anlage.geraet(c)), Settings.Global.getString(r, "device_name")));
 		// Akku-Ausnahme (27.11.2026, XCover: Rosenweg Kontakte ohne Netz, netpolicy blocked=DOZE|APP_STANDBY,
 		// Bucket 50). Ausblenden und Daten-Loeschen nehmen sie wieder weg - darum hier immer nachziehen.
 		// Wer in der Ausnahme steht, kommt von selbst in den Bucket EXEMPTED.
