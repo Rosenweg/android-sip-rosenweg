@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-Symbol "Abmelden" vor Android 8 (ohne adaptive Symbole): roter Kreis mit weissem "logout" -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/rosenweg_abmelden_rot" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_abmelden_24" android:top="12dp" android:bottom="12dp"
+        android:left="12dp" android:right="12dp" />
+</layer-list>

@@ -45,4 +45,7 @@
 
     <color name="recording_time_elapsed_text">#FFFFFFFF</color>
     <color name="recording_time_remaining_text">#FFFF0033</color>
+
+    <!-- Rosenweg: App-Symbol "Abmelden" (rot wie der Abmelde-Knopf) -->
+    <color name="rosenweg_abmelden_rot">#FFD62828</color>
   </resources>
