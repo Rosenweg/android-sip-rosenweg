@@ -97,6 +97,7 @@ public class WlanAuswahlActivity extends Activity {
 	@Override
 	protected void onResume() {
 		super.onResume();
+		if (beimAbmelden) AbmeldenActivity.sichtbar(true);
 		if ((Anlage.angemeldet(this) && !beimAbmelden) || wm == null) {
 			finish();
 			return;
@@ -113,6 +114,7 @@ public class WlanAuswahlActivity extends Activity {
 
 	@Override
 	protected void onPause() {
+		if (beimAbmelden) AbmeldenActivity.sichtbar(false);
 		if (empfaengerAn) {
 			unregisterReceiver(empfaenger);
 			empfaengerAn = false;
