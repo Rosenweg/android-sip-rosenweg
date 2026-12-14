@@ -33,6 +33,8 @@ final class WlanPerson {
 	private static final String AUSSTEHEND = "ausstehend";
 	/** Namen der WLANs der angemeldeten Person auf diesem Telefon (JSON-Liste). */
 	private static final String PERSON = "person";
+	/** Das Rosenweg-WLAN heisst immer genau so (Stefan 14.12.2026: Unterschied nur per PPSK). */
+	static final String HAUS_WLAN = "Rosenweg";
 	/** Beim Abmelden voruebergehend eingetragen (weg beim Abbrechen, sonst mit [aufraeumen]). */
 	private static final String ABMELDEN = "abmelden";
 
@@ -316,6 +318,37 @@ final class WlanPerson {
 			return i.getNetworkId() >= 0 && id >= 0 && i.getNetworkId() != id;
 		} catch (Exception e) {
 			return false;
+		}
+	}
+
+	/**
+	 * Abgemeldet: alle gespeicherten WLANs entfernen, die nicht Rosenweg sind (Stefan 14.12.2026),
+	 * auch von Hand oder vor der Einrichtung eingetragene. Es bleiben nur das WLAN "Rosenweg" (exakt;
+	 * das Haus unterscheidet Netze per PPSK, nie per Name) und das am Sperrbildschirm gewaehlte
+	 * (ausstehend, fuer die naechste Anmeldung). Gleiche Bedingungen wie [aufraeumen]. Ohne bekanntes
+	 * Rosenweg-WLAN nichts, damit das Telefon nicht alle Netze verliert.
+	 */
+	static void fremdeAufraeumen(Context c) {
+		if (!Sperre.istDeviceOwner(c)) return;
+		if (Anlage.prefs(c).getBoolean(Anlage.PREF_ANGEMELDET, false) || Neustart.offen(c)
+				|| Nachlauf.aktiv(c) || Sperre.abmeldungOffen(c)) return;
+		String haus = Wlan.hausSsid(c);
+		if (haus.isEmpty()) return;
+		JSONObject a = ausstehend(c);
+		String offen = a == null ? "" : a.optString("ssid");
+		try {
+			WifiManager wm = wm(c);
+			List<WifiConfiguration> liste = wm.getConfiguredNetworks();
+			if (liste == null) return;
+			int weg = 0;
+			for (WifiConfiguration k : liste) {
+				String ssid = k.SSID == null ? "" : k.SSID.replaceAll("^\"|\"$", "");
+				if (ssid.isEmpty() || ssid.equals(HAUS_WLAN) || ssid.equals(haus) || ssid.equals(offen)) continue;
+				if (wm.removeNetwork(k.networkId)) weg++;
+			}
+			if (weg > 0) Log.i(TAG, weg + " fremde(s) WLAN(s) entfernt");
+		} catch (Exception e) {
+			Log.w(TAG, "fremde WLANs: " + e.getClass().getSimpleName());
 		}
 	}
 

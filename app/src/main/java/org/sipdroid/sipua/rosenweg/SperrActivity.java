@@ -1107,6 +1107,7 @@ public class SperrActivity extends Activity {
 		if (!netzWartet && !ablaufAktiv && !anmeldungLaeuft && Sperre.istDeviceOwner(this)
 				&& !Anlage.prefs(this).getBoolean(Anlage.PREF_ANGEMELDET, false)) {
 			WlanPerson.aufraeumen(this);
+			WlanPerson.fremdeAufraeumen(this);
 			ausserHausGezaehlt = WlanPerson.ausserHaus(this) ? ausserHausGezaehlt + 1 : 0;
 			zeigen = ausserHausGezaehlt >= 2;
 		} else {

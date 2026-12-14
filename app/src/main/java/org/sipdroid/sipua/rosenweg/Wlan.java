@@ -15,7 +15,9 @@ import java.util.List;
  * WLAN "Rosenweg" (PPSK) der geteilten Telefone (Stefan 25.11.2026): Die Anlage liefert den
  * Schluessel des Netzes, in dem das Telefon sein soll (Variante 1: RK-Clients; spaeter je nach
  * angemeldeter Person das Haus-VLAN). Geraet richtet ihn als Device Owner ein und sperrt die
- * Konfiguration gegen Aendern. Andere gespeicherte WLANs bleiben; es wird kein Wechsel erzwungen.
+ * Konfiguration gegen Aendern. Es wird kein Wechsel erzwungen. Andere gespeicherte WLANs bleiben,
+ * solange jemand angemeldet ist; abgemeldet entfernt WlanPerson.fremdeAufraeumen alle, die nicht
+ * Rosenweg sind (Stefan 14.12.2026).
  * Der Schluessel wird nie geloggt und nur als Pruefsumme gemerkt.
  */
 public final class Wlan {
@@ -60,6 +62,11 @@ public final class Wlan {
 		if (!Sperre.istDeviceOwner(c)) return false;
 		prefs(c).edit().putBoolean("angemeldet", false).putLong("um", System.currentTimeMillis()).apply();
 		return einrichten(c);
+	}
+
+	/** Name des Rosenweg-WLANs, wie ihn die Anlage zuletzt geliefert hat; "" = noch nie eingerichtet. */
+	static String hausSsid(Context c) {
+		return prefs(c).getString("ssid", "");
 	}
 
 	/** @return true, wenn das Telefon dafuer neu verbunden wurde */
@@ -107,7 +114,7 @@ public final class Wlan {
 			} catch (Throwable e) {
 				Log.w(TAG, "Sperre der WLAN-Einrichtung: " + e.getClass().getSimpleName());
 			}
-			prefs(c).edit().putString("pruef", pruef).putString("netz", netz).apply();
+			prefs(c).edit().putString("pruef", pruef).putString("netz", netz).putString("ssid", ssid).apply();
 			Log.i(TAG, "WLAN " + ssid + " eingerichtet (" + netz + ")");
 			return neu;
 		} catch (Exception e) {
