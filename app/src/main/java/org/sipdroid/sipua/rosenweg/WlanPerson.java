@@ -320,6 +320,38 @@ final class WlanPerson {
 	}
 
 	/**
+	 * Abgemeldet: alle gespeicherten WLANs entfernen, die nicht Rosenweg sind (Stefan 14.12.2026),
+	 * auch von Hand oder vor der Einrichtung eingetragene. Es bleiben das Rosenweg-WLAN der Anlage,
+	 * Netze, deren Name mit "Rosenweg" beginnt, und das am Sperrbildschirm gewaehlte (ausstehend,
+	 * fuer die naechste Anmeldung). Gleiche Bedingungen wie [aufraeumen]. Ohne bekanntes
+	 * Rosenweg-WLAN nichts, damit das Telefon nicht alle Netze verliert.
+	 */
+	static void fremdeAufraeumen(Context c) {
+		if (!Sperre.istDeviceOwner(c)) return;
+		if (Anlage.prefs(c).getBoolean(Anlage.PREF_ANGEMELDET, false) || Neustart.offen(c)
+				|| Nachlauf.aktiv(c) || Sperre.abmeldungOffen(c)) return;
+		String haus = Wlan.hausSsid(c);
+		if (haus.isEmpty()) return;
+		JSONObject a = ausstehend(c);
+		String offen = a == null ? "" : a.optString("ssid");
+		try {
+			WifiManager wm = wm(c);
+			List<WifiConfiguration> liste = wm.getConfiguredNetworks();
+			if (liste == null) return;
+			int weg = 0;
+			for (WifiConfiguration k : liste) {
+				String ssid = k.SSID == null ? "" : k.SSID.replaceAll("^\"|\"$", "");
+				if (ssid.isEmpty() || ssid.equals(haus) || ssid.equals(offen)
+						|| ssid.toLowerCase(java.util.Locale.ROOT).startsWith("rosenweg")) continue;
+				if (wm.removeNetwork(k.networkId)) weg++;
+			}
+			if (weg > 0) Log.i(TAG, weg + " fremde(s) WLAN(s) entfernt");
+		} catch (Exception e) {
+			Log.w(TAG, "fremde WLANs: " + e.getClass().getSimpleName());
+		}
+	}
+
+	/**
 	 * Abgemeldet: die WLANs der Person vom Telefon nehmen. Erst wenn nichts mehr hochzuladen ist und
 	 * die Abmeldung an der Anlage durch ist - das Telefon ist danach ausser Haus ohne Netz.
 	 */
