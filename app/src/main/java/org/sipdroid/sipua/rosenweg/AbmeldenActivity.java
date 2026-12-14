@@ -40,6 +40,26 @@ public class AbmeldenActivity extends Activity {
 	private volatile boolean laeuft, fertig;
 	/** Zurueck aus der WLAN-Auswahl: gleich nochmals versuchen. */
 	private boolean wlanOffen;
+	/** Zwischen onStart und onStop. */
+	private boolean vorne;
+
+	/**
+	 * Bis wann der Abmelde-Schirm oder seine WLAN-Auswahl sichtbar war (MAX_VALUE = jetzt sichtbar,
+	 * 0 = nie, auch nach einem Neustart des Prozesses). AnmeldeDienst entfernt damit ein
+	 * voruebergehendes WLAN, wenn beides verlassen wurde, ohne abzubrechen.
+	 */
+	private static volatile long sichtbarBis;
+	private static final long VERLASSEN_MS = 2 * 60_000;
+
+	static void sichtbar(boolean an) {
+		sichtbarBis = an ? Long.MAX_VALUE : System.currentTimeMillis();
+	}
+
+	/** Abmelde-Schirm und WLAN-Auswahl seit 2 Minuten nicht mehr zu sehen. */
+	static boolean verlassen() {
+		long bis = sichtbarBis;
+		return bis != Long.MAX_VALUE && System.currentTimeMillis() - bis > VERLASSEN_MS;
+	}
 
 	static void starten(Context c) {
 		c.startActivity(new Intent(c, AbmeldenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
@@ -57,8 +77,32 @@ public class AbmeldenActivity extends Activity {
 	}
 
 	@Override
+	protected void onStart() {
+		super.onStart();
+		vorne = true;
+	}
+
+	/**
+	 * Verlassen ohne Abbrechen (Home, Bildschirm aus): gilt als abgebrochen, damit ein dafuer
+	 * gewaehltes WLAN nicht bleibt. Laeuft die Pruefung noch, entscheidet ihr Ergebnis.
+	 */
+	@Override
+	protected void onStop() {
+		vorne = false;
+		if (!fertig && !laeuft && !wlanOffen && !isFinishing()) abbrechen();
+		super.onStop();
+	}
+
+	@Override
+	protected void onPause() {
+		sichtbar(false);
+		super.onPause();
+	}
+
+	@Override
 	protected void onResume() {
 		super.onResume();
+		sichtbar(true);
 		if (fertig) return;
 		if (!Anlage.angemeldet(this)) {
 			// schon abgemeldet (z. B. im Browser): der Sperrbildschirm uebernimmt
@@ -90,14 +134,19 @@ public class AbmeldenActivity extends Activity {
 			String fehler = abmeldenAnDerAnlage(app);
 			runOnUiThread(() -> {
 				laeuft = false;
-				if (isFinishing()) return;
 				if (fehler == null) {
+					// Anlage hat abgemeldet: aufraeumen, auch wenn der Schirm schon weg ist
 					fertig = true;
-					AnmeldeOberflaeche.schrittStand(zeile, AnmeldeOberflaeche.OK, null);
 					WlanPerson.voruebergehendBehalten(app);
-					hinweis.setText("Abgemeldet. Das Telefon räumt jetzt auf.");
 					AnmeldeDienst.nachAbmeldung(app);
+					if (isFinishing()) return;
+					AnmeldeOberflaeche.schrittStand(zeile, AnmeldeOberflaeche.OK, null);
+					hinweis.setText("Abgemeldet. Das Telefon räumt jetzt auf.");
 					finish();
+				} else if (isFinishing() || !vorne) {
+					// inzwischen verlassen: abgebrochen
+					Log.w(TAG, "Abmelden nicht moeglich (" + fehler + "), Schirm verlassen");
+					abbrechen();
 				} else {
 					Log.w(TAG, "Abmelden nicht moeglich: " + fehler);
 					AnmeldeOberflaeche.schrittStand(zeile, AnmeldeOberflaeche.FEHLER, fehler);

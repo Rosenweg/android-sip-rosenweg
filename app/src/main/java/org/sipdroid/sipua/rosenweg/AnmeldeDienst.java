@@ -88,6 +88,8 @@ public class AnmeldeDienst extends Service {
 	};
 
 	private void pruefen() {
+		// Abmelde-Schirm verlassen, ohne abzubrechen (auch Prozess beendet): WLAN vom Abmelden weg
+		if (Anlage.angemeldet(this) && AbmeldenActivity.verlassen()) WlanPerson.voruebergehendEntfernen(this);
 		try {
 			JSONObject s = Anlage.status(this);
 			fehlerInFolge = 0;
