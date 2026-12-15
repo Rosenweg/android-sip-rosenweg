@@ -519,7 +519,8 @@ public final class Sperre {
 	/**
 	 * Gefaehrliche Einstellungen fuer alle ausser Technik/Praesident (Entscheid Stefan 24.11.2026):
 	 * Zuruecksetzen, Entwickleroptionen/USB-Debugging, Konten, Benutzer, App-Verwaltung,
-	 * abgesicherter Modus, Netzwerk-Reset. WLAN, Bildschirm, Ton bleiben offen.
+	 * abgesicherter Modus, Netzwerk-Reset. Bildschirm, Ton bleiben offen. Die WLAN-Einrichtung sperrt
+	 * Wlan.sperreAnpassen (offen nur fuer Technik/Praesident).
 	 */
 	static final String[] GEFAEHRLICH = {
 			android.os.UserManager.DISALLOW_FACTORY_RESET,
@@ -575,6 +576,7 @@ public final class Sperre {
 		}
 		Log.i(TAG, "Gefaehrliche Einstellungen " + (sperren ? (adbBleibt ? "gesperrt, adb bleibt (Fernwartung)" : "gesperrt") : "offen"));
 		playStore(c);
+		Wlan.sperreAnpassen(c);   // WLAN-Einrichtung offen nur fuer Technik/Praesident
 	}
 
 	static final String PLAY_STORE = "com.android.vending";

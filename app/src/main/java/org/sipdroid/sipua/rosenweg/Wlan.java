@@ -3,6 +3,7 @@ package org.sipdroid.sipua.rosenweg;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.wifi.WifiConfiguration;
+import android.os.Build;
 import android.net.wifi.WifiManager;
 import android.util.Log;
 
@@ -60,8 +61,48 @@ public final class Wlan {
 	/** Beim Abmelden: zurueck ins allgemeine WLAN (RK-Clients). Blockierend, true = neu verbunden. */
 	static boolean fuerAbmeldung(Context c) {
 		if (!Sperre.istDeviceOwner(c)) return false;
-		prefs(c).edit().putBoolean("angemeldet", false).putLong("um", System.currentTimeMillis()).apply();
-		return einrichten(c);
+		// "pruef" weg: «Rosenweg» immer neu schreiben - in einer Technik-Sitzung kann es von Hand
+		// geaendert worden sein (WLAN-Einrichtung dort offen, siehe sperreAnpassen).
+		prefs(c).edit().putBoolean("angemeldet", false).putLong("um", System.currentTimeMillis()).remove("pruef").apply();
+		boolean neu = einrichten(c);
+		sperreAnpassen(c);   // auch wenn einrichten nichts tun musste
+		return neu;
+	}
+
+	/**
+	 * «Rosenweg» immer mit der echten MAC des Telefons, nie mit einer zufaelligen (Entscheid Stefan
+	 * 15.12.2026): Reservierungen, MAC-Sperre und Zuordnung im Netz haengen an der Telefon-MAC.
+	 * Ab Android 13 offiziell (Device Owner aendert sein eigenes Netz); Android 10-12 nur ueber das
+	 * versteckte Feld - nimmt das System es nicht an, bleibt es beim Standard (Log). Vor Android 10
+	 * gibt es keine zufaellige MAC fuer gespeicherte Netze.
+	 */
+	static void festeMacSetzen(WifiConfiguration k) {
+		if (Build.VERSION.SDK_INT >= 33) {
+			k.setMacRandomizationSetting(WifiConfiguration.RANDOMIZATION_NONE);
+		} else if (Build.VERSION.SDK_INT >= 29) {
+			try {
+				WifiConfiguration.class.getField("macRandomizationSetting").setInt(k, 0);   // RANDOMIZATION_NONE
+			} catch (Throwable e) {
+				Log.w(TAG, "feste MAC (Android " + Build.VERSION.SDK_INT + "): " + e.getClass().getSimpleName());
+			}
+		}
+	}
+
+	/**
+	 * WLAN-Einrichtung gegen Aendern/Vergessen sperren - ausser in der Sitzung von Technik/Praesident
+	 * (Entscheid Stefan 15.12.2026, Telefon 2102): dort duerfen WLANs von Hand geaendert werden. Beim
+	 * Abmelden wieder zu, «Rosenweg» richtet die App dann neu ein (fuerAbmeldung). Aufgerufen bei jeder
+	 * Aenderung der Einstellungs-Sperre (Sperre.einstellungenSperren) und nach dem Einrichten.
+	 */
+	static void sperreAnpassen(Context c) {
+		if (!Sperre.istDeviceOwner(c)) return;
+		boolean offen = Sperre.playErlaubt(c);   // = Device Owner, angemeldet, Technik/Praesident
+		try {
+			Sperre.dpm(c).setConfiguredNetworksLockdownState(Sperre.admin(c), !offen);
+			Log.i(TAG, "WLAN-Einrichtung " + (offen ? "offen (Technik/Praesident)" : "gesperrt"));
+		} catch (Throwable e) {
+			Log.w(TAG, "Sperre der WLAN-Einrichtung: " + e.getClass().getSimpleName());
+		}
 	}
 
 	/** Name des Rosenweg-WLANs, wie ihn die Anlage zuletzt geliefert hat; "" = noch nie eingerichtet. */
@@ -75,7 +116,8 @@ public final class Wlan {
 			JSONObject w = Anlage.wlan(c);
 			String ssid = w.optString("ssid", ""), pw = w.optString("passwort", ""), netz = w.optString("netz", "");
 			if (ssid.isEmpty() || pw.length() < 8) return false;
-			String pruef = sha(ssid + "\n" + pw);
+			// "mac1": Stand mit fester Telefon-MAC (15.12.2026) - einmal auf allen Telefonen neu schreiben.
+			String pruef = sha(ssid + "\n" + pw + "\nmac1");
 			WifiManager wm = c.getSystemService(WifiManager.class);
 			WifiConfiguration alt = null;
 			List<WifiConfiguration> liste = wm.getConfiguredNetworks();
@@ -87,6 +129,7 @@ public final class Wlan {
 			k.SSID = "\"" + ssid + "\"";
 			k.preSharedKey = "\"" + pw + "\"";
 			k.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
+			festeMacSetzen(k);
 			int id;
 			if (alt != null) {
 				k.networkId = alt.networkId;
@@ -108,12 +151,7 @@ public final class Wlan {
 				neu = true;
 				Log.i(TAG, "neu verbunden (" + netz + ")");
 			}
-			// Einrichtung gegen Aendern/Vergessen durch Benutzer sperren (nur Device Owner aendert)
-			try {
-				Sperre.dpm(c).setConfiguredNetworksLockdownState(Sperre.admin(c), true);
-			} catch (Throwable e) {
-				Log.w(TAG, "Sperre der WLAN-Einrichtung: " + e.getClass().getSimpleName());
-			}
+			sperreAnpassen(c);
 			prefs(c).edit().putString("pruef", pruef).putString("netz", netz).putString("ssid", ssid).apply();
 			Log.i(TAG, "WLAN " + ssid + " eingerichtet (" + netz + ")");
 			return neu;
