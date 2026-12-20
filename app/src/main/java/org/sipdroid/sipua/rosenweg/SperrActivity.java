@@ -437,6 +437,9 @@ public class SperrActivity extends Activity {
 		});
 	}
 
+	/** Fehlertext der Anlage, wenn fuer dieses Telefon keine Sitzung besteht (pbx/api/app.py). */
+	static final String NIEMAND_ANGEMELDET = "Niemand angemeldet";
+
 	private static final String[] ANMELDE_SCHRITTE = {"Anmeldung bei der Telefonanlage", "Dein WLAN und die Telefonanlage",
 			"Apps freigeben", "Rechte einrichten", "Persönliches Telefonkonto", "Nextcloud-Zugang",
 			"Persönliche PIN", "Startseite laden"};
@@ -601,6 +604,12 @@ public class SperrActivity extends Activity {
 					try {
 						k = Anlage.sipPerson(app);
 					} catch (Anlage.AnlageFehler e) {
+						// 404 "Niemand angemeldet": die Sitzung auf der Anlage fehlt (z. B. nach einem Absturz
+						// mitten in der Anmeldung). Nicht als "keine persoenliche Nummer" durchwinken, sonst
+						// scheitert erst "Startseite laden" mit einer irrefuehrenden Meldung (2103, 20.12.2026).
+						if (e.status == 404 && NIEMAND_ANGEMELDET.equals(e.getMessage())) {
+							return fehler("an der Telefonanlage nicht angemeldet – bitte abbrechen und neu anmelden");
+						}
 						if (e.status == 404 || Anlage.nummer(app).isEmpty()) {
 							Sperre.sipPersonGeaendert(app);
 							return ok("keine persönliche Nummer");
