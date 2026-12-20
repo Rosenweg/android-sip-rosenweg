@@ -435,7 +435,11 @@ public final class Katalog {
 	}
 
 	/** Abmelden: alle Katalog-Apps verstecken, persoenliche Daten loeschen. */
-	/** Browser, deren Daten beim Abmelden geloescht werden (nicht synchronisierbar, Entscheid 24.11.2026). */
+	/**
+	 * Fremde Browser, deren Daten beim Abmelden geloescht werden (nicht synchronisierbar, Entscheid
+	 * 24.11.2026). Rosenweg Browser gehoert nicht dazu: er loescht selbst (LOESCHT_SELBST) und
+	 * gleicht die Lesezeichen je Person mit Nextcloud ab (Entscheid 20.12.2026).
+	 */
 	static final String[] BROWSER_DATEN = {"com.android.chrome", "com.sec.android.app.sbrowser", "org.mozilla.firefox",
 			"com.microsoft.emmx", "com.brave.browser", "com.opera.browser"};
 
@@ -467,9 +471,16 @@ public final class Katalog {
 	 * Provider (noch) nicht an, wird sofort komplett geloescht, ohne 10 s zu warten.
 	 * ch.rosenweg4303.messages ist auch der neue Flutter-Messenger (gleiche applicationId,
 	 * ersetzt die alte App; Provider ${applicationId}.rosenweg.loeschen).
+	 * ch.rosenweg4303.browser (Rosenweg Browser): loescht Tabs, Verlauf, Cookies, Website-Daten
+	 * und Downloads der Sitzung, behaelt die Rolle als Standardbrowser (Katalog immer: true).
 	 */
-	static final java.util.Map<String, String> LOESCHT_SELBST = java.util.Collections.singletonMap(
-			"ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
+	static final java.util.Map<String, String> LOESCHT_SELBST;
+	static {
+		java.util.Map<String, String> m = new java.util.HashMap<>();
+		m.put("ch.rosenweg4303.messages", "ch.rosenweg4303.messages.rosenweg.loeschen");
+		m.put("ch.rosenweg4303.browser", "ch.rosenweg4303.browser.rosenweg.loeschen");
+		LOESCHT_SELBST = java.util.Collections.unmodifiableMap(m);
+	}
 
 	/** Hat die App den Bestaetigungs-Provider fuer das Selbst-Loeschen? */
 	private static boolean kannSelbstLoeschen(Context c, String paket) {
@@ -665,7 +676,9 @@ public final class Katalog {
 				}
 				if (laeuftWeiter(app)) weiterlaeuferSetzen(c, paket, false);
 				d.setApplicationHidden(a, paket, false);
-				berechtigungenErteilen(c, d, a, paket);
+				// rechte_fragen (/smartphones): die App fragt selbst, wenn sie ein Recht braucht
+				// (Rosenweg Browser: Kamera/Standort nur auf Wunsch einer Website)
+				if (!app.optBoolean("rechte_fragen", false)) berechtigungenErteilen(c, d, a, paket);
 				// App Bescheid geben (z.B. Rosenweg Uhr: Einstellungen der Person sofort holen).
 				// FLAG_INCLUDE_STOPPED_PACKAGES: nach dem Daten-Loeschen beim Abmelden sind die Apps gestoppt.
 				c.sendBroadcast(new Intent("ch.rosenweg4303.ANGEMELDET").setPackage(paket).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES),
@@ -738,6 +751,8 @@ public final class Katalog {
 		// (28.11.2026, XCover: nach dem Launcher-Update One UI Home als Startseite)
 		if (Sperre.LAUNCHER_PAKET.equals(paket)) Sperre.homePruefen(c, true);
 		if (Sperre.TELEFON_APP.equals(paket)) Sperre.telefonAppNeuFestlegen(c);
+		// Browser installiert oder ersetzt: Rangfolge neu anwenden (Rosenweg Browser loest Chrome ab)
+		if (Sperre.istBrowserKandidat(paket)) Sperre.browserFestlegen(c, Sperre.dpm(c), Sperre.admin(c));
 		final Context app = c.getApplicationContext();
 		new Thread(() -> istMelden(app, true), "IstMelden").start();
 	}
