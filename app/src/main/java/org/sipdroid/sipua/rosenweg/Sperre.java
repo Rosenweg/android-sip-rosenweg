@@ -318,16 +318,36 @@ public final class Sperre {
 		}
 	}
 
-	static final String BROWSER_PAKET = "com.android.chrome";
+	/**
+	 * Standardbrowser nach Rangfolge: Rosenweg Browser (GeckoView, Lesezeichen je Person in
+	 * Nextcloud, loescht beim Abmelden selbst; Plan Website docs/plans/rosenweg-browser.md), sonst
+	 * Chrome wie bisher. Der erste installierte und sichtbare gewinnt.
+	 */
+	static final String[] BROWSER_RANG = {"ch.rosenweg4303.browser", "com.android.chrome"};
+
+	static boolean istBrowserKandidat(String paket) {
+		return java.util.Arrays.asList(BROWSER_RANG).contains(paket);
+	}
 
 	/** Standard-Browser fest (Weblinks ohne Rueckfrage), wie "cmd role add-role-holder BROWSER". */
 	static void browserFestlegen(Context c, DevicePolicyManager d, ComponentName a) {
 		try {
-			Intent web = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rosenweg4303.ch"))
-					.addCategory(Intent.CATEGORY_BROWSABLE).setPackage(BROWSER_PAKET);
-			android.content.pm.ResolveInfo ri = c.getPackageManager().resolveActivity(web, 0);
-			if (ri == null || ri.activityInfo == null) return;
-			ComponentName ziel = new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+			ComponentName ziel = null;
+			for (String paket : BROWSER_RANG) {
+				Intent web = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rosenweg4303.ch"))
+						.addCategory(Intent.CATEGORY_BROWSABLE).setPackage(paket);
+				android.content.pm.ResolveInfo ri = c.getPackageManager().resolveActivity(web, 0);
+				if (ri != null && ri.activityInfo != null) {
+					ziel = new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+					break;
+				}
+			}
+			if (ziel == null) return;
+			// Festlegungen der anderen Kandidaten entfernen: sonst bleibt Chrome fuer http/https
+			// bevorzugt, auch wenn Rosenweg Browser dazukommt (oder umgekehrt nach Deinstallation)
+			for (String paket : BROWSER_RANG) {
+				if (!paket.equals(ziel.getPackageName())) d.clearPackagePersistentPreferredActivities(a, paket);
+			}
 			for (String schema : new String[]{"http", "https"}) {
 				IntentFilter f = new IntentFilter(Intent.ACTION_VIEW);
 				f.addCategory(Intent.CATEGORY_DEFAULT);

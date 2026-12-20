@@ -426,6 +426,8 @@ public final class Anlage {
 			if (boot >= 0) v.setRequestProperty("X-Rosenweg-Boot", String.valueOf(boot));
 			// Android-Version: /smartphones zeigt bei Android 9/10 "Port 5555 nur per USB"
 			v.setRequestProperty("X-Rosenweg-Android", String.valueOf(Build.VERSION.SDK_INT));
+			// Prozessor-Typ: der Katalog liefert Apps mit Teil-APKs (Rosenweg Browser) passend
+			v.setRequestProperty("X-Rosenweg-Abi", abi());
 			if (koerper != null) {
 				v.setDoOutput(true);
 				v.setFixedLengthStreamingMode(koerper.length);
@@ -531,6 +533,8 @@ public final class Anlage {
 			if (boot >= 0) v.setRequestProperty("X-Rosenweg-Boot", String.valueOf(boot));
 			// Android-Version: /smartphones zeigt bei Android 9/10 "Port 5555 nur per USB"
 			v.setRequestProperty("X-Rosenweg-Android", String.valueOf(Build.VERSION.SDK_INT));
+			// Prozessor-Typ: der Katalog liefert Apps mit Teil-APKs (Rosenweg Browser) passend
+			v.setRequestProperty("X-Rosenweg-Abi", abi());
 			if ("POST".equals(methode) || "PUT".equals(methode)) {
 				v.setDoOutput(true);
 				v.setRequestProperty("Content-Type", "application/json");
@@ -555,6 +559,12 @@ public final class Anlage {
 		} finally {
 			v.disconnect();
 		}
+	}
+
+	/** Bevorzugter Prozessor-Typ (arm64-v8a, armeabi-v7a, x86_64 …) fuer die Teil-APKs des Katalogs. */
+	static String abi() {
+		String[] l = Build.SUPPORTED_ABIS;
+		return l != null && l.length > 0 && l[0] != null ? l[0] : "";
 	}
 
 	private static String lies(InputStream in) throws Exception {
