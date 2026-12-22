@@ -66,6 +66,15 @@ import java.util.TimeZone;
  *       "sitzung" wechselt mit jeder An-/Abmeldung (die App laedt dann neu); paket nimmt
  *       der Provider vom Aufrufer, nicht aus den extras.
  *
+ *   call("passwort_token", "1") -> {token, bis (ms), sitzung} | {nicht_angemeldet: true} | {fehler}
+ *       Nur fuer Rosenweg Passwort (ch.rosenweg4303.passwort, gleiche Signatur): kurzes Token
+ *       der Anlage fuer den Passwortmanager (passwort.rosenweg4303.ch), ausgestellt fuer die
+ *       gerade angemeldete Person (PBX-API POST /api/telefon/passwort-token, 300 s, HS256 mit
+ *       PASSWORT_ANLAGE_SECRET, aud rosenweg-passwort). Anders als beim Portal bekommt die App
+ *       hier ein Token: der Passwortmanager ist ein eigener Server (Strom der Signale, grosse
+ *       Tresore). Es oeffnet allein keinen Tresor (dafuer PIN der Person und Keystore).
+ *       Andere Apps: SecurityException.
+ *
  * Blockiert (Netz): nicht vom UI-Thread aufrufen.
  */
 public class AnlageProvider extends ContentProvider {
@@ -153,6 +162,16 @@ public class AnlageProvider extends ContentProvider {
 				return fehler("Das Portal antwortet nicht (Zeitüberschreitung).");
 			}
 		}
+		if (PASSWORT.equals(method)) {
+			String paket = portalAufrufer();
+			if (!PASSWORT_PAKET.equals(paket)) throw new SecurityException("Nur Rosenweg Passwort");
+			if (!Anlage.eingerichtet(getContext())) return fehler("Dieses Telefon ist noch nicht eingerichtet.");
+			try {
+				return NETZ.submit(this::passwortToken).get(25, java.util.concurrent.TimeUnit.SECONDS);
+			} catch (Exception e) {
+				return fehler("Die Telefonanlage antwortet nicht (Zeitüberschreitung).");
+			}
+		}
 		if (arg == null || arg.isEmpty() || !Anlage.eingerichtet(getContext())) return new Bundle();
 		// Eigener Thread: ruft eine App vom Haupt-Thread, gaebe Android dessen StrictMode
 		// ueber Binder mit (NetworkOnMainThreadException hier im Provider).
@@ -164,6 +183,42 @@ public class AnlageProvider extends ContentProvider {
 			Bundle b = new Bundle();
 			b.putString("fehler", "Zeitueberschreitung");
 			return b;
+		}
+	}
+
+	// ─── passwort_token (siehe Kopf) ────────────────────────────────────────
+	static final String PASSWORT = "passwort_token";
+	static final String PASSWORT_PAKET = "ch.rosenweg4303.passwort";
+
+	private Bundle passwortToken() {
+		android.content.Context c = getContext();
+		Bundle b = new Bundle();
+		if (!Anlage.angemeldet(c)) {
+			b.putBoolean("nicht_angemeldet", true);
+			return b;
+		}
+		try {
+			JSONObject r = Anlage.passwortToken(c);
+			b.putString("token", r.optString("token"));
+			b.putLong("bis", r.optLong("bis"));
+			b.putString("sitzung", r.optString("sitzung"));
+			return b;
+		} catch (Anlage.AnlageFehler e) {
+			switch (e.status) {
+				case 409:
+					b.putBoolean("nicht_angemeldet", true);
+					return b;
+				case 503:
+					return fehler("Der Passwortmanager ist auf geteilten Telefonen noch nicht eingerichtet.");
+				case 401:
+					return fehler("Dieses Telefon ist an der Anlage nicht als geteiltes Telefon freigegeben.");
+				default:
+					Log.w(TAG, "passwort_token: Anlage " + e.status);
+					return fehler("Die Telefonanlage antwortet nicht (" + e.status + ").");
+			}
+		} catch (Exception e) {
+			Log.w(TAG, "passwort_token: " + e.getClass().getSimpleName());
+			return fehler("Keine Verbindung zur Telefonanlage.");
 		}
 	}
 

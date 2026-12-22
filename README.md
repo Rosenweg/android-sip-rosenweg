@@ -83,6 +83,7 @@ Alles läuft über einen Provider (`AnlageProvider`), den nur Rosenweg-signierte
 | Messenger-Zugang | Rosenweg Messenger |
 | Einstellungen und Startseite pro Person | alle Apps |
 | `portal_anfrage` (ab v236) | Flutter-Apps: Anfragen an die Rosenweg-API im Namen der Person über die Anlage; die App bekommt kein Token. Mit Grössen- und Mengengrenzen. |
+| `passwort_token` (ab .105) | nur Rosenweg Passwort: kurzes Token der Anlage (300 s, PBX-API `POST /api/telefon/passwort-token`) für den Passwortmanager im Namen der angemeldeten Person; öffnet allein keinen Tresor (PIN der Person und Keystore) |
 | `karten_*` | Rosenweg Karten (nur Technik, Präsident) |
 
 Beim An- und Abmelden schickt Rosenweg Gerät `ch.rosenweg4303.ANGEMELDET` bzw. `ABGEMELDET`; Apps wie der Messenger löschen dann selbst und behalten ihre Sonderrechte. Selbst löschen darf der Messenger `ch.rosenweg4303.messages` (alte und neue Flutter-App, gleiche applicationId; `Katalog.LOESCHT_SELBST`), wenn er den Bestätigungs-Provider `ch.rosenweg4303.messages.rosenweg.loeschen` (Methode `gewischt`) anbietet; ohne ihn löscht Gerät sofort komplett. Als Bestätigung gilt nur ein Löschen nach dem eigenen Abmelde-Zeitpunkt (`Katalog.bestaetigt`).
