@@ -333,6 +333,16 @@ public final class Anlage {
 	 * Rosenweg-Messenger-Zugang der angemeldeten Person (Anlage-Token, 12 h, vom message-store
 	 * angenommen). Wird kurz vor Ablauf neu geholt. Null, wenn niemand angemeldet ist.
 	 */
+	/**
+	 * Token der Anlage fuer Rosenweg Passwort (POST /api/telefon/passwort-token): {token, bis,
+	 * sitzung} der angemeldeten Person. Nicht zwischengespeichert: jede Anfrage gilt der Person,
+	 * die gerade angemeldet ist.
+	 */
+	public static JSONObject passwortToken(Context c) throws Exception {
+		return anfrage(c, "POST", "/api/telefon/passwort-token",
+				new JSONObject().put("paket", AnlageProvider.PASSWORT_PAKET).toString());
+	}
+
 	public static JSONObject messengerKonto(Context c) throws Exception {
 		if (!angemeldet(c)) return null;
 		JSONObject k = messenger;
