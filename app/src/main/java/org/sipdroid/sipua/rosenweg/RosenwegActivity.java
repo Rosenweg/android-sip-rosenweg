@@ -216,7 +216,7 @@ public class RosenwegActivity extends Activity {
 			n++;
 		}
 		if (n > 0) return g;
-		TextView leer = text("Für dein Konto sind auf diesem Telefon keine Apps freigegeben.", 15, f.hell, false);
+		TextView leer = text("Für Ihr Konto sind auf diesem Telefon keine Apps freigegeben.", 15, f.hell, false);
 		leer.setPadding(dp(4), 0, 0, 0);
 		return leer;
 	}
@@ -261,7 +261,7 @@ public class RosenwegActivity extends Activity {
 			String name = Anlage.name(this);
 			karte.addView(text(name.isEmpty() ? "…" : name, 22, Color.WHITE, true));
 			String nr = Anlage.nummer(this);
-			if (!nr.isEmpty()) karte.addView(text("Deine interne Nummer: " + nr, 15, Color.WHITE, false));
+			if (!nr.isEmpty()) karte.addView(text("Ihre interne Nummer: " + nr, 15, Color.WHITE, false));
 			if (technik) karte.addView(text("Technik", 14, f.hell, false));
 		} else {
 			karte.addView(text("Niemand angemeldet", 22, Color.WHITE, true));
@@ -274,7 +274,7 @@ public class RosenwegActivity extends Activity {
 
 		// Apps
 		if (angemeldet) {
-			inhalt.addView(abschnitt("Deine Apps"));
+			inhalt.addView(abschnitt("Ihre Apps"));
 			inhalt.addView(appRaster(Katalog.freigegeben(this)));
 		}
 
@@ -282,7 +282,7 @@ public class RosenwegActivity extends Activity {
 		inhalt.addView(abschnitt(angemeldet ? "Einstellungen" : "Telefon"));
 		if (angemeldet && Sperre.istDeviceOwner(this)) {
 			inhalt.addView(zeile("🔒", "Persönliche PIN",
-					"Sperrt das Telefon, solange du angemeldet bist", this::pinDialog), mitAbstand(8));
+					"Sperrt das Telefon, solange Sie angemeldet sind", this::pinDialog), mitAbstand(8));
 		}
 		if (technik && Sperre.istDeviceOwner(this)) {
 			inhalt.addView(zeile("🛠", "Debugging über WLAN",
@@ -343,9 +343,9 @@ public class RosenwegActivity extends Activity {
 		String nst = Anlage.nebenstelle(this);
 		String text = "Das Programm der geteilten Telefone im Rosenweg.\n\n"
 				+ "• Anmelden mit Rosenweg-Karte, QR-Code oder Rosenweg-Konto; eigene PIN als Sperre\n"
-				+ "• Deine Apps aus dem Rosenweg-Katalog, mit deinen Zugängen\n"
+				+ "• Ihre Apps aus dem Rosenweg-Katalog, mit Ihren Zugängen\n"
 				+ "• Telefonieren über die Rosenweg-Anlage, Telefonbuch der Siedlung\n"
-				+ "• Beim Abmelden werden deine Daten gelöscht, erst wenn alles hochgeladen ist\n"
+				+ "• Beim Abmelden werden Ihre Daten gelöscht, erst wenn alles hochgeladen ist\n"
 				+ "• WLAN, „Telefon suchen“ und Wartung durch die Technik\n\n"
 				+ "Dieses Telefon\n"
 				+ (nst.isEmpty() ? "" : "Nebenstelle " + nst + " · ")
@@ -392,7 +392,7 @@ public class RosenwegActivity extends Activity {
 		f.addView(zwei);
 		AlertDialog d = new AlertDialog.Builder(this)
 				.setTitle("Persönliche PIN")
-				.setMessage("Sperrt das Telefon, solange du angemeldet bist — auf jedem Rosenweg-Telefon. "
+				.setMessage("Sperrt das Telefon, solange Sie angemeldet sind — auf jedem Rosenweg-Telefon. "
 						+ "Beim Abmelden wird sie wieder entfernt.")
 				.setView(f)
 				.setPositiveButton("Speichern", null)

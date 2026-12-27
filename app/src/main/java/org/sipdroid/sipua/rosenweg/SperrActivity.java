@@ -440,7 +440,7 @@ public class SperrActivity extends Activity {
 	/** Fehlertext der Anlage, wenn fuer dieses Telefon keine Sitzung besteht (pbx/api/app.py). */
 	static final String NIEMAND_ANGEMELDET = "Niemand angemeldet";
 
-	private static final String[] ANMELDE_SCHRITTE = {"Anmeldung bei der Telefonanlage", "Dein WLAN und die Telefonanlage",
+	private static final String[] ANMELDE_SCHRITTE = {"Anmeldung bei der Telefonanlage", "Ihr WLAN und die Telefonanlage",
 			"Apps freigeben", "Rechte einrichten", "Persönliches Telefonkonto", "Nextcloud-Zugang",
 			"Persönliche PIN", "Startseite laden"};
 
@@ -650,7 +650,7 @@ public class SperrActivity extends Activity {
 			while (true) {
 				schritt(i, LAEUFT, "bitte PIN festlegen");
 				pin = pinAbfragen(fehlerText);
-				if (pin == null) return warnung("ohne PIN – jeder mit dem Telefon in der Hand kommt an deine Sachen");
+				if (pin == null) return warnung("ohne PIN – jeder mit dem Telefon in der Hand kommt an Ihre Sachen");
 				schritt(i, LAEUFT, "PIN wird gespeichert …");
 				try {
 					Anlage.pinSetzen(app, pin);
@@ -673,7 +673,7 @@ public class SperrActivity extends Activity {
 	private String pinAbfragen(String fehlerText) throws InterruptedException {
 		final java.util.concurrent.LinkedBlockingQueue<String> antwort = new java.util.concurrent.LinkedBlockingQueue<>();
 		runOnUiThread(() -> {
-			kopfText.setText("Deine PIN für die geteilten Telefone");
+			kopfText.setText("Ihre PIN für die geteilten Telefone");
 			kopfText.setTextSize(22);
 			schrittRahmen.setVisibility(View.GONE);
 			ablaufKnoepfe.setVisibility(View.GONE);
@@ -1017,7 +1017,7 @@ public class SperrActivity extends Activity {
 			String inhalt = r.getText();
 			if (inhalt == null) return;
 			if (!inhalt.startsWith(QR_PRAEFIX)) {
-				zeige("Das ist kein Rosenweg-Anmelde-QR. Öffne rosenweg4303.ch/smartphones auf deinem Handy.", true);
+				zeige("Das ist kein Rosenweg-Anmelde-QR. Öffnen Sie rosenweg4303.ch/smartphones auf Ihrem Handy.", true);
 				return;
 			}
 			if (loestEin) return;
@@ -1223,8 +1223,8 @@ public class SperrActivity extends Activity {
 		p.setGravity(Gravity.CENTER_HORIZONTAL);
 		p.setPadding(dp(8), dp(12), dp(8), 0);
 		TextView warum = text(16, Color.parseColor("#BFDBFE"), false);
-		warum.setText("Damit niemand an deine Sachen kommt, wenn du das Telefon liegen lässt.\n"
-				+ "Gilt auf jedem Rosenweg-Telefon, solange du angemeldet bist.");
+		warum.setText("Damit niemand an Ihre Sachen kommt, wenn Sie das Telefon liegen lassen.\n"
+				+ "Gilt auf jedem Rosenweg-Telefon, solange Sie angemeldet sind.");
 		warum.setPadding(0, 0, 0, dp(14));
 		p.addView(warum);
 		pinEins = pinFeld("Neue PIN (4–12 Ziffern)");
@@ -1367,7 +1367,7 @@ public class SperrActivity extends Activity {
 
 		TextView hinweis = text(14, grau, false);
 		anmeldeHinweis = hinweis;
-		hinweis.setText("Oder: „QR-Code scannen“ und den Anmelde-QR von\nrosenweg4303.ch/smartphones auf deinem Handy zeigen,\noder unten mit dem Rosenweg-Konto anmelden.");
+		hinweis.setText("Oder: „QR-Code scannen“ und den Anmelde-QR von\nrosenweg4303.ch/smartphones auf Ihrem Handy zeigen,\noder unten mit dem Rosenweg-Konto anmelden.");
 		hinweis.setPadding(0, dp(18), 0, 0);
 		l.addView(hinweis);
 

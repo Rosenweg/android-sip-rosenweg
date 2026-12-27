@@ -150,8 +150,8 @@ public class AbmeldenActivity extends Activity {
 				} else {
 					Log.w(TAG, "Abmelden nicht moeglich: " + fehler);
 					AnmeldeOberflaeche.schrittStand(zeile, AnmeldeOberflaeche.FEHLER, fehler);
-					hinweis.setText("Es wurde nichts gelöscht, du bist noch angemeldet.\n"
-							+ "Verbinde das Telefon mit einem WLAN oder versuche es später nochmals.");
+					hinweis.setText("Es wurde nichts gelöscht, Sie sind noch angemeldet.\n"
+							+ "Verbinden Sie das Telefon mit einem WLAN oder versuchen Sie es später nochmals.");
 					knoepfe.setVisibility(View.VISIBLE);
 				}
 			});
